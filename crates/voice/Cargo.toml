@@ -1,0 +1,21 @@
+[package]
+name = "firstfront-voice"
+version = "0.1.0"
+edition = "2021"
+description = "Voice capture and processing for FirstFront AI Brain"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+firstfront-core = { path = "../core" }
+firstfront-voice-faster-whisper = { path = "../providers/voice-faster-whisper" }
+firstfront-brain = { path = "../brain" }
+tokio = { workspace = true }
+async-trait = { workspace = true }
+tracing = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+cpal = { version = "0.15" }
+hotkey = "0.1"
+bytes = { workspace = true }
+futures = { workspace = true }

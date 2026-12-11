@@ -1,0 +1,23 @@
+[package]
+name = "firstfront-frontend"
+version = "0.1.0"
+edition = "2021"
+description = "Leptos frontend for FirstFront AI Brain"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+firstfront-core = { path = "../core" }
+leptos = { workspace = true, features = ["csr", "hydrate", "ssr"] }
+leptos_router = { version = "0.7", features = ["ssr"] }
+leptos_meta = { version = "0.7", features = ["ssr"] }
+leptos-use = { version = "0.7" }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+uuid = { workspace = true, features = ["serde", "v4", "v7"] }
+chrono = { workspace = true, features = ["serde"] }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+wasm-bindgen = { version = "0.2", features = ["serde-serialize"] }
+web-sys = { version = "0.3.70", features = ["Window", "Document", "Element", "HtmlElement", "Event", "KeyboardEvent", "MouseEvent", "FormData", "Blob", "Url"] }
+gloo = { version = "0.10", features = ["timers", "console", "storage", "events", "net", "file"] }
+reqwest = { workspace = true, features = ["json", "rustls-tls"] }

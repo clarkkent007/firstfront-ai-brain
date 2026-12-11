@@ -1,0 +1,33 @@
+[package]
+name = "firstfront-core"
+version = "0.1.0"
+edition = "2021"
+description = "Core traits, config, and registry for FirstFront AI Brain"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+tokio = { workspace = true, features = ["full"] }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+anyhow = { workspace = true }
+tracing = { workspace = true }
+config = { workspace = true, features = ["toml"] }
+uuid = { workspace = true, features = ["serde", "v4", "v7"] }
+chrono = { workspace = true, features = ["serde"] }
+url = { workspace = true }
+bytes = { workspace = true }
+dashmap = { workspace = true }
+parking_lot = { workspace = true }
+async-trait = { workspace = true }
+futures = { workspace = true }
+regex = { workspace = true }
+
+# Re-export common types
+sqlx = { workspace = true, features = ["postgres", "uuid", "chrono", "json"] }
+pgvector = { workspace = true, features = ["sqlx"] }
+axum = { workspace = true }
+reqwest = { workspace = true }
+jsonwebtoken = { workspace = true }
+oauth2 = { workspace = true }
+openidconnect = { workspace = true }

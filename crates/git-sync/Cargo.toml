@@ -1,0 +1,21 @@
+[package]
+name = "firstfront-git-sync"
+version = "0.1.0"
+edition = "2021"
+description = "Git sync module for FirstFront AI Brain"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+firstfront-core = { path = "../core" }
+firstfront-git-gitea = { path = "../providers/git-gitea" }
+firstfront-git-github = { path = "../providers/git-github" }
+tokio = { workspace = true }
+async-trait = { workspace = true }
+tracing = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+uuid = { workspace = true }
+chrono = { workspace = true }
+notify = { workspace = true }
+gix = { workspace = true }

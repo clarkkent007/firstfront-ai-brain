@@ -1,0 +1,21 @@
+[package]
+name = "firstfront-billing"
+version = "0.1.0"
+edition = "2021"
+description = "Billing module for FirstFront AI Brain"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+firstfront-core = { path = "../core" }
+firstfront-billing-stripe = { path = "../providers/billing-stripe" }
+firstfront-db-postgres = { path = "../providers/db-postgres" }
+tokio = { workspace = true }
+async-trait = { workspace = true }
+tracing = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+uuid = { workspace = true }
+chrono = { workspace = true }
+sqlx = { workspace = true, features = ["runtime-tokio-rustls", "postgres", "uuid", "chrono", "json"] }
+rust_decimal = { workspace = true }

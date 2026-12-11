@@ -1,0 +1,31 @@
+[package]
+name = "firstfront-api"
+version = "0.1.0"
+edition = "2021"
+description = "HTTP API server for FirstFront AI Brain"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+firstfront-core = { path = "../core" }
+firstfront-brain = { path = "../brain" }
+firstfront-voice = { path = "../voice" }
+firstfront-crm = { path = "../crm" }
+firstfront-comms = { path = "../comms" }
+firstfront-automation = { path = "../automation" }
+firstfront-billing = { path = "../billing" }
+firstfront-calendar = { path = "../calendar" }
+firstfront-funnel = { path = "../funnel" }
+firstfront-git-sync = { path = "../git-sync" }
+axum = { workspace = true, features = ["macros"] }
+tokio = { workspace = true }
+tower = { workspace = true }
+tower-http = { workspace = true, features = ["cors", "trace"] }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+uuid = { workspace = true, features = ["serde", "v4", "v7"] }
+chrono = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true, features = ["env-filter"] }
+jsonwebtoken = { workspace = true }
+async-trait = { workspace = true }
+futures = { workspace = true }

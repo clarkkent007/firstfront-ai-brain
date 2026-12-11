@@ -1,0 +1,18 @@
+[package]
+name = "firstfront-vector-pgvector"
+version = "0.1.0"
+edition = "2021"
+description = "pgvector vector store provider for FirstFront AI Brain"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+firstfront-core = { path = "../../core" }
+sqlx = { workspace = true, features = ["runtime-tokio-rustls", "postgres", "uuid", "chrono", "json"] }
+pgvector = { workspace = true, features = ["sqlx"] }
+tokio = { workspace = true }
+async-trait = { workspace = true }
+tracing = { workspace = true }
+thiserror = { workspace = true }
+uuid = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }

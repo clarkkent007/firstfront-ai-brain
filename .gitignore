@@ -1,0 +1,114 @@
+# Rust
+/target/
+**/*.rs.bk
+Cargo.lock
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+.env.local
+.env.*.local
+config/.env
+config/tenant.toml
+
+# Logs
+*.log
+logs/
+/home/firstfront/logs/
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Docker
+docker-compose.override.yml
+
+# Build artifacts
+/dist/
+/build/
+/out/
+
+# Test coverage
+/coverage/
+/target/coverage/
+
+# Profiling
+*.profraw
+*.profdata
+
+# Temporary files
+*.tmp
+*.temp
+.tmp/
+
+# Brain tenant data (each tenant has their own brain)
+brain/*/
+!brain/template/
+
+# Secrets
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+secrets/
+
+# Node modules (if any frontend)
+node_modules/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.env
+
+# Go
+/bin/
+/vendor/
+
+# Terraform
+*.tfstate
+*.tfstate.*
+.terraform/
+
+# Kubernetes
+.kube/
+
+# Helm
+/charts/
+/.helm/
+
+# Ansible
+*.retry
+
+# Vagrant
+.vagrant/
+
+# Packer
+*.box
+
+# VirtualBox
+*.vdi
+*.vmdk
+*.ova
+
+# Backup
+*.bak
+*.backup
+
+# Misc
+*.orig
+*.rej

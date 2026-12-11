@@ -1,0 +1,17 @@
+[package]
+name = "firstfront-llm-ollama"
+version = "0.1.0"
+edition = "2021"
+description = "Ollama LLM provider for FirstFront AI Brain"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+firstfront-core = { path = "../../core" }
+ollama-rs = { workspace = true }
+tokio = { workspace = true }
+async-trait = { workspace = true }
+tracing = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+futures = { workspace = true }

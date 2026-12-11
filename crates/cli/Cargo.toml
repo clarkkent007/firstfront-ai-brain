@@ -1,0 +1,32 @@
+[package]
+name = "firstfront-cli"
+version = "0.1.0"
+edition = "2021"
+description = "CLI for FirstFront AI Brain"
+license = "MIT OR Apache-2.0"
+
+[[bin]]
+name = "ff"
+path = "src/main.rs"
+
+[dependencies]
+firstfront-core = { path = "../core" }
+firstfront-brain = { path = "../brain" }
+firstfront-api = { path = "../api" }
+firstfront-db-postgres = { path = "../providers/db-postgres" }
+firstfront-vector-pgvector = { path = "../providers/vector-pgvector" }
+firstfront-git-gitea = { path = "../providers/git-gitea" }
+firstfront-voice-faster-whisper = { path = "../providers/voice-faster-whisper" }
+firstfront-llm-ollama = { path = "../providers/llm-ollama" }
+tokio = { workspace = true }
+clap = { workspace = true, features = ["derive", "env"] }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true, features = ["env-filter"] }
+config = { workspace = true, features = ["toml"] }
+uuid = { workspace = true, features = ["serde", "v4", "v7"] }
+chrono = { workspace = true }
+anyhow = { workspace = true }
+gix = { workspace = true }
+sqlx = { workspace = true, features = ["runtime-tokio-rustls", "postgres", "migrate"] }

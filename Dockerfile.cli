@@ -1,0 +1,49 @@
+# FirstFront AI Brain - CLI Tool
+# Minimal image for CLI usage
+
+FROM rust:1.78-bookworm AS builder
+
+WORKDIR /app
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y \
+    pkg-config \
+    libssl-dev \
+    libpq-dev \
+    protobuf-compiler \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy workspace
+COPY Cargo.toml Cargo.lock ./
+COPY crates ./crates
+
+# Build
+RUN cargo build --release --bin ff --workspace
+
+# Runtime
+FROM debian:bookworm-slim
+
+RUN apt-get update && apt-get install -y \
+    ca-certificates \
+    libssl3 \
+    libpq5 \
+    git \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN useradd -m -u 1000 -s /bin/bash firstfront
+WORKDIR /home/firstfront
+
+COPY --from=builder /app/target/release/ff /usr/local/bin/ff
+COPY --from=builder /app/brain-template ./brain-template
+
+RUN mkdir -p /home/firstfront/.firstfront && \
+    chown -R firstfront:firstfront /home/firstfront
+
+USER firstfront
+
+ENV RUST_LOG=info
+ENV FF_CONFIG_DIR=/home/firstfront/.firstfront
+
+ENTRYPOINT ["ff"]
+CMD ["--help"]

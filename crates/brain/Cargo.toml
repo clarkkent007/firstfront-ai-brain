@@ -1,0 +1,23 @@
+[package]
+name = "firstfront-brain"
+version = "0.1.0"
+edition = "2021"
+description = "Business Brain - context management and AI context injection for FirstFront AI Brain"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+firstfront-core = { path = "../core" }
+firstfront-vector-pgvector = { path = "../providers/vector-pgvector" }
+firstfront-git-gitea = { path = "../providers/git-gitea" }
+firstfront-git-github = { path = "../providers/git-github" }
+tokio = { workspace = true }
+async-trait = { workspace = true }
+tracing = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+uuid = { workspace = true }
+chrono = { workspace = true }
+notify = { workspace = true }
+gix = { workspace = true }
+walkdir = "2"

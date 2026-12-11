@@ -1,0 +1,363 @@
+version: '3.8'
+
+services:
+  # PostgreSQL with pgvector
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: firstfront-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: firstfront
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./migrations:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+        reservations:
+          memory: 1G
+
+  # Redis for caching, sessions, rate limiting
+  redis:
+    image: redis:7-alpine
+    container_name: firstfront-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # MinIO for object storage
+  minio:
+    image: minio/minio:latest
+    container_name: firstfront-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+
+  # Ollama for local LLM inference
+  ollama:
+    image: ollama/ollama:latest
+    container_name: firstfront-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # faster-whisper for voice STT
+  whisper:
+    image: ghcr.io/guillaumekln/faster-whisper-server:latest
+    container_name: firstfront-whisper
+    ports:
+      - "8080:8080"
+    environment:
+      - MODEL_SIZE=base
+      - DEVICE=cpu
+      - COMPUTE_TYPE=int8
+    volumes:
+      - whisper_models:/root/.cache/huggingface
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Gitea for self-hosted Git
+  gitea:
+    image: gitea/gitea:1.21
+    container_name: firstfront-gitea
+    environment:
+      - USER_UID=1000
+      - USER_GID=1000
+      - GITEA__database__DB_TYPE=postgres
+      - GITEA__database__HOST=postgres:5432
+      - GITEA__database__NAME=gitea
+      - GITEA__database__USER=postgres
+      - GITEA__database__PASSWD=postgres
+      - GITEA__server__DOMAIN=localhost
+      - GITEA__server__SSH_PORT=22
+      - GITEA__server__ROOT_URL=http://localhost:3000/
+    ports:
+      - "3000:3000"
+      - "2222:22"
+    volumes:
+      - gitea_data:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/api/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Postal for email
+  postal:
+    image: postal/postal:latest
+    container_name: firstfront-postal
+    environment:
+      - POSTAL_DATABASE_HOST=postgres
+      - POSTAL_DATABASE_PORT=5432
+      - POSTAL_DATABASE_USERNAME=postgres
+      - POSTAL_DATABASE_PASSWORD=postgres
+      - POSTAL_DATABASE_NAME=postal
+      - POSTAL_RABBITMQ_HOST=rabbitmq
+      - POSTAL_RABBITMQ_PORT=5672
+      - POSTAL_RABBITMQ_USERNAME=postal
+      - POSTAL_RABBITMQ_PASSWORD=postal
+      - POSTAL_RABBITMQ_VHOST=postal
+      - POSTAL_DNS_SMTP_SERVER_HOSTNAME=postal.localhost
+      - POSTAL_SMTP_SERVER_HOSTNAME=postal.localhost
+      - POSTAL_WEB_HOSTNAME=postal.localhost
+      - POSTAL_WEB_PORT=5000
+      - POSTAL_SMTP_PORT=2525
+    ports:
+      - "5000:5000"
+      - "2525:2525"
+    volumes:
+      - postal_data:/opt/postal
+    depends_on:
+      - postgres
+      - rabbitmq
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # RabbitMQ for Postal
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: firstfront-rabbitmq
+    environment:
+      - RABBITMQ_DEFAULT_USER=postal
+      - RABBITMQ_DEFAULT_PASS=postal
+      - RABBITMQ_DEFAULT_VHOST=postal
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "check_running"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Windmill for automation
+  windmill:
+    image: windmill/windmill:latest
+    container_name: firstfront-windmill
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/windmill
+      - REDIS_URL=redis://redis:6379
+      - SERVER_HOST=0.0.0.0
+      - SERVER_PORT=8000
+      - WORKSPACE=firstfront
+    ports:
+      - "8000:8000"
+    volumes:
+      - windmill_data:/windmill
+    depends_on:
+      - postgres
+      - redis
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Authentik for authentication
+  authentik:
+    image: ghcr.io/goauthentik/server:2024.1
+    container_name: firstfront-authentik
+    environment:
+      - AUTHENTIK_BOOTSTRAP_PASSWORD=firstfront
+      - AUTHENTIK_BOOTSTRAP_EMAIL=admin@firstfront.local
+      - AUTHENTIK_BOOTSTRAP_USERNAME=admin
+      - AUTHENTIK_POSTGRES__HOST=postgres
+      - AUTHENTIK_POSTGRES__PORT=5432
+      - AUTHENTIK_POSTGRES__USER=postgres
+      - AUTHENTIK_POSTGRES__PASSWORD=postgres
+      - AUTHENTIK_POSTGRES__NAME=authentik
+      - AUTHENTIK_REDIS__HOST=redis
+      - AUTHENTIK_REDIS__PORT=6379
+      - AUTHENTIK_ERROR_REPORTING__ENABLED=false
+    ports:
+      - "9000:9000"
+      - "9443:9443"
+    volumes:
+      - authentik_data:/data
+    depends_on:
+      - postgres
+      - redis
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/api/v3/health/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # CalDAV server (Radicale)
+  radicale:
+    image: tomsquest/radicale:latest
+    container_name: firstfront-radicale
+    environment:
+      - RADICALE_AUTH_TYPE=none
+      - RADICALE_STORAGE_FOLDER=/data
+    ports:
+      - "5232:5232"
+    volumes:
+      - radicale_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5232/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # VictoriaMetrics for metrics
+  victoriametrics:
+    image: victoriametrics/victoria-metrics:v1.93
+    container_name: firstfront-victoriametrics
+    command:
+      - '-storageDataPath=/victoria-metrics-data'
+      - '-retentionPeriod=30d'
+      - '-httpListenAddr=:8428'
+    ports:
+      - "8428:8428"
+    volumes:
+      - victoriametrics_data:/victoria-metrics-data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8428/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Grafana for dashboards
+  grafana:
+    image: grafana/grafana:10.2
+    container_name: firstfront-grafana
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_INSTALL_PLUGINS=grafana-piechart-panel
+    ports:
+      - "3001:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning
+    depends_on:
+      - victoriametrics
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Loki for logs
+  loki:
+    image: grafana/loki:2.9
+    container_name: firstfront-loki
+    command: -config.file=/etc/loki/local-config.yaml
+    ports:
+      - "3100:3100"
+    volumes:
+      - loki_data:/loki
+      - ./loki/local-config.yaml:/etc/loki/local-config.yaml
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3100/ready"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Promtail for log collection
+  promtail:
+    image: grafana/promtail:2.9
+    container_name: firstfront-promtail
+    command: -config.file=/etc/promtail/config.yml
+    volumes:
+      - ./promtail/config.yml:/etc/promtail/config.yml
+      - /var/log:/var/log
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+    depends_on:
+      - loki
+
+  # Jaeger for tracing
+  jaeger:
+    image: jaegertracing/all-in-one:1.50
+    container_name: firstfront-jaeger
+    environment:
+      - COLLECTOR_OTLP_ENABLED=true
+      - SPAN_STORAGE_TYPE=badger
+      - BADGER_EPHEMERAL=false
+      - BADGER_DIRECTORY=/var/lib/jaeger
+    ports:
+      - "16686:16686"
+      - "6831:6831/udp"
+      - "14268:14268"
+      - "4317:4317"
+      - "4318:4318"
+    volumes:
+      - jaeger_data:/var/lib/jaeger
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:16686/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:
+  ollama_data:
+  whisper_models:
+  gitea_data:
+  postal_data:
+  rabbitmq_data:
+  windmill_data:
+  authentik_data:
+  radicale_data:
+  victoriametrics_data:
+  grafana_data:
+  loki_data:
+  jaeger_data:

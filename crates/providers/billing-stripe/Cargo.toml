@@ -1,0 +1,16 @@
+[package]
+name = "firstfront-billing-stripe"
+version = "0.1.0"
+edition = "2021"
+description = "billing-stripe provider for FirstFront AI Brain"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+firstfront-core = { path = "../../core" }
+tokio = { workspace = true }
+async-trait = { workspace = true }
+tracing = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+reqwest = { workspace = true }
