@@ -6,7 +6,7 @@ pub fn Header(on_menu_click: Callback<()>) -> impl IntoView {
     let navigate = use_navigate();
     let (search_query, set_search_query) = create_signal(String::new());
     let (show_shortcuts, set_show_shortcuts) = create_signal(false);
-    
+
     let handle_shortcut = move |ev: web_sys::KeyboardEvent| {
         if ev.meta_key && ev.key == "k" {
             ev.prevent_default();
@@ -24,7 +24,7 @@ pub fn Header(on_menu_click: Callback<()>) -> impl IntoView {
                     <path d="M3 12h18M3 6h18M3 18h18"/>
                 </svg>
             </button>
-            
+
             <div class="header-search">
                 <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <circle cx="11" cy="11" r="8"/>
@@ -38,7 +38,7 @@ pub fn Header(on_menu_click: Callback<()>) -> impl IntoView {
                     on:keydown=handle_shortcut
                 />
             </div>
-            
+
             <div class="header-actions">
                 <button class="icon-btn" title="Notifications">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -47,7 +47,7 @@ pub fn Header(on_menu_click: Callback<()>) -> impl IntoView {
                     </svg>
                     <span class="badge">3</span>
                 </button>
-                
+
                 <div class="user-dropdown">
                     <button class="user-avatar-btn">
                         <div class="user-avatar">"JD"</div>

@@ -1,12 +1,9 @@
-use firstfront_core::{
-    Database, ProviderResult, CoreError, TenantContext,
-    prelude::*,
-};
+use chrono::{DateTime, Utc};
+use firstfront_core::{prelude::*, CoreError, Database, ProviderResult, TenantContext};
+use serde::{Deserialize, Serialize};
 use sqlx::{PgPool, Postgres, Row};
 use std::sync::Arc;
 use uuid::Uuid;
-use chrono::{DateTime, Utc};
-use serde::{Deserialize, Serialize};
 use validator::Validate;
 
 pub struct CrmModule {
@@ -74,11 +71,17 @@ pub struct UpdateContact {
 }
 
 impl CrmModule {
-    pub async fn create_contact(&self, tenant: &TenantContext, input: CreateContact) -> ProviderResult<Contact> {
-        input.validate().map_err(|e| CoreError::Internal(e.to_string()))?;
-        
-        let tenant_uuid = Uuid::parse_str(&tenant.tenant_id)
+    pub async fn create_contact(
+        &self,
+        tenant: &TenantContext,
+        input: CreateContact,
+    ) -> ProviderResult<Contact> {
+        input
+            .validate()
             .map_err(|e| CoreError::Internal(e.to_string()))?;
+
+        let tenant_uuid =
+            Uuid::parse_str(&tenant.tenant_id).map_err(|e| CoreError::Internal(e.to_string()))?;
 
         let contact = sqlx::query_as!(
             Contact,
@@ -107,14 +110,19 @@ impl CrmModule {
         Ok(contact)
     }
 
-    pub async fn get_contact(&self, tenant: &TenantContext, id: Uuid) -> ProviderResult<Option<Contact>> {
-        let tenant_uuid = Uuid::parse_str(&tenant.tenant_id)
-            .map_err(|e| CoreError::Internal(e.to_string()))?;
+    pub async fn get_contact(
+        &self,
+        tenant: &TenantContext,
+        id: Uuid,
+    ) -> ProviderResult<Option<Contact>> {
+        let tenant_uuid =
+            Uuid::parse_str(&tenant.tenant_id).map_err(|e| CoreError::Internal(e.to_string()))?;
 
         let contact = sqlx::query_as!(
             Contact,
             "SELECT * FROM contacts WHERE id = $1 AND tenant_id = $2",
-            id, tenant_uuid
+            id,
+            tenant_uuid
         )
         .fetch_optional(&self.pool)
         .await
@@ -123,9 +131,14 @@ impl CrmModule {
         Ok(contact)
     }
 
-    pub async fn update_contact(&self, tenant: &TenantContext, id: Uuid, input: UpdateContact) -> ProviderResult<Contact> {
-        let tenant_uuid = Uuid::parse_str(&tenant.tenant_id)
-            .map_err(|e| CoreError::Internal(e.to_string()))?;
+    pub async fn update_contact(
+        &self,
+        tenant: &TenantContext,
+        id: Uuid,
+        input: UpdateContact,
+    ) -> ProviderResult<Contact> {
+        let tenant_uuid =
+            Uuid::parse_str(&tenant.tenant_id).map_err(|e| CoreError::Internal(e.to_string()))?;
 
         let contact = sqlx::query_as!(
             Contact,
@@ -145,10 +158,18 @@ impl CrmModule {
             WHERE id = $1 AND tenant_id = $2
             RETURNING *
             "#,
-            id, tenant_uuid,
-            input.email, input.phone, input.first_name, input.last_name,
-            input.company, input.title, input.status, input.source,
-            input.tags, input.custom_fields
+            id,
+            tenant_uuid,
+            input.email,
+            input.phone,
+            input.first_name,
+            input.last_name,
+            input.company,
+            input.title,
+            input.status,
+            input.source,
+            input.tags,
+            input.custom_fields
         )
         .fetch_one(&self.pool)
         .await
@@ -158,20 +179,29 @@ impl CrmModule {
     }
 
     pub async fn delete_contact(&self, tenant: &TenantContext, id: Uuid) -> ProviderResult<()> {
-        let tenant_uuid = Uuid::parse_str(&tenant.tenant_id)
-            .map_err(|e| CoreError::Internal(e.to_string()))?;
+        let tenant_uuid =
+            Uuid::parse_str(&tenant.tenant_id).map_err(|e| CoreError::Internal(e.to_string()))?;
 
-        sqlx::query!("DELETE FROM contacts WHERE id = $1 AND tenant_id = $2", id, tenant_uuid)
-            .execute(&self.pool)
-            .await
-            .map_err(|e| CoreError::Database(e))?;
+        sqlx::query!(
+            "DELETE FROM contacts WHERE id = $1 AND tenant_id = $2",
+            id,
+            tenant_uuid
+        )
+        .execute(&self.pool)
+        .await
+        .map_err(|e| CoreError::Database(e))?;
 
         Ok(())
     }
 
-    pub async fn list_contacts(&self, tenant: &TenantContext, limit: i64, offset: i64) -> ProviderResult<Vec<Contact>> {
-        let tenant_uuid = Uuid::parse_str(&tenant.tenant_id)
-            .map_err(|e| CoreError::Internal(e.to_string()))?;
+    pub async fn list_contacts(
+        &self,
+        tenant: &TenantContext,
+        limit: i64,
+        offset: i64,
+    ) -> ProviderResult<Vec<Contact>> {
+        let tenant_uuid =
+            Uuid::parse_str(&tenant.tenant_id).map_err(|e| CoreError::Internal(e.to_string()))?;
 
         let contacts = sqlx::query_as!(
             Contact,
@@ -223,9 +253,13 @@ pub struct CreateDeal {
 }
 
 impl CrmModule {
-    pub async fn create_deal(&self, tenant: &TenantContext, input: CreateDeal) -> ProviderResult<Deal> {
-        let tenant_uuid = Uuid::parse_str(&tenant.tenant_id)
-            .map_err(|e| CoreError::Internal(e.to_string()))?;
+    pub async fn create_deal(
+        &self,
+        tenant: &TenantContext,
+        input: CreateDeal,
+    ) -> ProviderResult<Deal> {
+        let tenant_uuid =
+            Uuid::parse_str(&tenant.tenant_id).map_err(|e| CoreError::Internal(e.to_string()))?;
 
         let deal = sqlx::query_as!(
             Deal,
@@ -254,20 +288,31 @@ impl CrmModule {
     }
 
     pub async fn get_deal(&self, tenant: &TenantContext, id: Uuid) -> ProviderResult<Option<Deal>> {
-        let tenant_uuid = Uuid::parse_str(&tenant.tenant_id)
-            .map_err(|e| CoreError::Internal(e.to_string()))?;
+        let tenant_uuid =
+            Uuid::parse_str(&tenant.tenant_id).map_err(|e| CoreError::Internal(e.to_string()))?;
 
-        let deal = sqlx::query_as!(Deal, "SELECT * FROM deals WHERE id = $1 AND tenant_id = $2", id, tenant_uuid)
-            .fetch_optional(&self.pool)
-            .await
-            .map_err(|e| CoreError::Database(e))?;
+        let deal = sqlx::query_as!(
+            Deal,
+            "SELECT * FROM deals WHERE id = $1 AND tenant_id = $2",
+            id,
+            tenant_uuid
+        )
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(|e| CoreError::Database(e))?;
 
         Ok(deal)
     }
 
-    pub async fn update_deal_stage(&self, tenant: &TenantContext, id: Uuid, stage: String, probability: i32) -> ProviderResult<Deal> {
-        let tenant_uuid = Uuid::parse_str(&tenant.tenant_id)
-            .map_err(|e| CoreError::Internal(e.to_string()))?;
+    pub async fn update_deal_stage(
+        &self,
+        tenant: &TenantContext,
+        id: Uuid,
+        stage: String,
+        probability: i32,
+    ) -> ProviderResult<Deal> {
+        let tenant_uuid =
+            Uuid::parse_str(&tenant.tenant_id).map_err(|e| CoreError::Internal(e.to_string()))?;
 
         let deal = sqlx::query_as!(
             Deal,
@@ -281,9 +326,15 @@ impl CrmModule {
         Ok(deal)
     }
 
-    pub async fn list_deals(&self, tenant: &TenantContext, stage: Option<String>, limit: i64, offset: i64) -> ProviderResult<Vec<Deal>> {
-        let tenant_uuid = Uuid::parse_str(&tenant.tenant_id)
-            .map_err(|e| CoreError::Internal(e.to_string()))?;
+    pub async fn list_deals(
+        &self,
+        tenant: &TenantContext,
+        stage: Option<String>,
+        limit: i64,
+        offset: i64,
+    ) -> ProviderResult<Vec<Deal>> {
+        let tenant_uuid =
+            Uuid::parse_str(&tenant.tenant_id).map_err(|e| CoreError::Internal(e.to_string()))?;
 
         let deals = if let Some(stage) = stage {
             sqlx::query_as!(Deal, "SELECT * FROM deals WHERE tenant_id = $1 AND stage = $2 ORDER BY created_at DESC LIMIT $3 OFFSET $4", tenant_uuid, stage, limit, offset)

@@ -12,12 +12,17 @@ pub fn Button(
     let variant = variant.unwrap_or_else(|| "primary".to_string());
     let size = size.unwrap_or_else(|| "md".to_string());
     let disabled = disabled.unwrap_or(false);
-    
-    let class = format!("btn btn-{} btn-{} {}", variant, size, class.unwrap_or_default());
-    
+
+    let class = format!(
+        "btn btn-{} btn-{} {}",
+        variant,
+        size,
+        class.unwrap_or_default()
+    );
+
     view! {
-        <button 
-            class=class 
+        <button
+            class=class
             disabled=disabled
             on:click=move |_| if let Some(cb) = on_click { cb.run(()) }
         >
@@ -36,9 +41,14 @@ pub fn ButtonLink(
 ) -> impl IntoView {
     let variant = variant.unwrap_or_else(|| "primary".to_string());
     let size = size.unwrap_or_else(|| "md".to_string());
-    
-    let class = format!("btn btn-{} btn-{} {}", variant, size, class.unwrap_or_default());
-    
+
+    let class = format!(
+        "btn btn-{} btn-{} {}",
+        variant,
+        size,
+        class.unwrap_or_default()
+    );
+
     view! {
         <a class=class href=href>
             {children()}

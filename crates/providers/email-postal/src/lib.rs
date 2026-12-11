@@ -1,13 +1,12 @@
+use crate::config::PostalConfig;
+use async_trait::async_trait;
 use firstfront_core::{
-    EmailProvider, EmailMessage, EmailAddress, EmailAttachment, EmailResult, EmailStatus,
-    EmailTemplate, EmailEvent, EmailEventType,
-    ProviderResult, CoreError, TenantContext,
+    CoreError, EmailAddress, EmailAttachment, EmailEvent, EmailEventType, EmailMessage,
+    EmailProvider, EmailResult, EmailStatus, EmailTemplate, ProviderResult, TenantContext,
 };
 use lettre::transport::smtp::authentication::Credentials;
 use lettre::{AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor};
 use std::sync::Arc;
-use async_trait::async_trait;
-use crate::config::PostalConfig;
 
 pub struct PostalProvider {
     config: PostalConfig,
@@ -16,15 +15,17 @@ pub struct PostalProvider {
 
 impl PostalProvider {
     pub async fn new(config: &PostalConfig) -> ProviderResult<Self> {
-        let creds = Credentials::new(
-            config.api_key.clone(),
-            config.api_key.clone(),
-        );
+        let creds = Credentials::new(config.api_key.clone(), config.api_key.clone());
 
-        let mailer = AsyncSmtpTransport::<Tokio1Executor>::relay(&config.base_url.replace("http://", "").replace("https://", ""))
-            .map_err(|e| CoreError::Email(format!("Failed to create SMTP transport: {}", e)))?
-            .credentials(creds)
-            .build();
+        let mailer = AsyncSmtpTransport::<Tokio1Executor>::relay(
+            &config
+                .base_url
+                .replace("http://", "")
+                .replace("https://", ""),
+        )
+        .map_err(|e| CoreError::Email(format!("Failed to create SMTP transport: {}", e)))?
+        .credentials(creds)
+        .build();
 
         Ok(Self {
             config: config.clone(),
@@ -33,32 +34,55 @@ impl PostalProvider {
     }
 
     fn build_message(&self, email: &EmailMessage) -> ProviderResult<Message> {
-        let mut builder = Message::builder()
-            .from(email.from.as_ref().map(|f| f.parse().unwrap())
-                .unwrap_or_else(|| format!("{} <{}>", 
-                    self.config.default_from_name.as_deref().unwrap_or("FirstFront"),
-                    self.config.default_from
-                ).parse().unwrap())
-            );
+        let mut builder = Message::builder().from(
+            email
+                .from
+                .as_ref()
+                .map(|f| f.parse().unwrap())
+                .unwrap_or_else(|| {
+                    format!(
+                        "{} <{}>",
+                        self.config
+                            .default_from_name
+                            .as_deref()
+                            .unwrap_or("FirstFront"),
+                        self.config.default_from
+                    )
+                    .parse()
+                    .unwrap()
+                }),
+        );
 
         for to in &email.to {
-            builder = builder.to(to.parse().map_err(|e| CoreError::Email(format!("Invalid to address: {}", e)))?);
+            builder = builder.to(to
+                .parse()
+                .map_err(|e| CoreError::Email(format!("Invalid to address: {}", e)))?);
         }
 
         if let Some(cc) = &email.cc {
             for addr in cc {
-                builder = builder.cc(addr.parse().map_err(|e| CoreError::Email(format!("Invalid cc address: {}", e)))?);
+                builder = builder.cc(addr
+                    .parse()
+                    .map_err(|e| CoreError::Email(format!("Invalid cc address: {}", e)))?);
             }
         }
 
         if let Some(bcc) = &email.bcc {
             for addr in bcc {
-                builder = builder.bcc(addr.parse().map_err(|e| CoreError::Email(format!("Invalid bcc address: {}", e)))?);
+                builder =
+                    builder
+                        .bcc(addr.parse().map_err(|e| {
+                            CoreError::Email(format!("Invalid bcc address: {}", e))
+                        })?);
             }
         }
 
         if let Some(reply_to) = &email.reply_to {
-            builder = builder.reply_to(reply_to.parse().map_err(|e| CoreError::Email(format!("Invalid reply-to: {}", e)))?);
+            builder = builder.reply_to(
+                reply_to
+                    .parse()
+                    .map_err(|e| CoreError::Email(format!("Invalid reply-to: {}", e)))?,
+            );
         }
 
         builder = builder.subject(&email.subject);
@@ -74,7 +98,7 @@ impl PostalProvider {
                 builder = builder.multipart(
                     lettre::message::MultiPart::alternative()
                         .singlepart(lettre::message::SinglePart::plain(text_body.clone()))
-                        .singlepart(lettre::message::SinglePart::html(html_body.clone()))
+                        .singlepart(lettre::message::SinglePart::html(html_body.clone())),
                 );
             } else {
                 builder = builder.body(text_body.clone());
@@ -88,22 +112,35 @@ impl PostalProvider {
         if let Some(attachments) = &email.attachments {
             for att in attachments {
                 builder = builder.attachment(
-                    lettre::message::Attachment::new(att.filename.clone())
-                        .body(att.data.clone(), att.content_type.parse().unwrap_or(mime::APPLICATION_OCTET_STREAM))
+                    lettre::message::Attachment::new(att.filename.clone()).body(
+                        att.data.clone(),
+                        att.content_type
+                            .parse()
+                            .unwrap_or(mime::APPLICATION_OCTET_STREAM),
+                    ),
                 );
             }
         }
 
-        builder.build().map_err(|e| CoreError::Email(format!("Failed to build message: {}", e)))
+        builder
+            .build()
+            .map_err(|e| CoreError::Email(format!("Failed to build message: {}", e)))
     }
 }
 
 #[async_trait]
 impl EmailProvider for PostalProvider {
-    async fn send(&self, email: EmailMessage, _tenant: &TenantContext) -> ProviderResult<EmailResult> {
+    async fn send(
+        &self,
+        email: EmailMessage,
+        _tenant: &TenantContext,
+    ) -> ProviderResult<EmailResult> {
         let message = self.build_message(&email)?;
-        
-        let result = self.mailer.send(message).await
+
+        let result = self
+            .mailer
+            .send(message)
+            .await
             .map_err(|e| CoreError::Email(format!("Failed to send email: {}", e)))?;
 
         Ok(EmailResult {
@@ -114,7 +151,11 @@ impl EmailProvider for PostalProvider {
         })
     }
 
-    async fn send_batch(&self, emails: Vec<EmailMessage>, tenant: &TenantContext) -> ProviderResult<Vec<EmailResult>> {
+    async fn send_batch(
+        &self,
+        emails: Vec<EmailMessage>,
+        tenant: &TenantContext,
+    ) -> ProviderResult<Vec<EmailResult>> {
         let mut results = Vec::new();
         for email in emails {
             let result = self.send(email, tenant).await?;
@@ -129,8 +170,14 @@ impl EmailProvider for PostalProvider {
         Ok(vec![])
     }
 
-    async fn create_template(&self, _template: EmailTemplate, _tenant: &TenantContext) -> ProviderResult<EmailTemplate> {
-        Err(CoreError::Email("Template management not supported via SMTP".into()))
+    async fn create_template(
+        &self,
+        _template: EmailTemplate,
+        _tenant: &TenantContext,
+    ) -> ProviderResult<EmailTemplate> {
+        Err(CoreError::Email(
+            "Template management not supported via SMTP".into(),
+        ))
     }
 
     async fn track_event(&self, _event: EmailEvent, _tenant: &TenantContext) -> ProviderResult<()> {
@@ -159,9 +206,12 @@ mod tests {
         };
 
         let provider = PostalProvider::new(&config).await.unwrap();
-        
+
         let email = EmailMessage {
-            to: vec![EmailAddress { email: "test@example.com".to_string(), name: None }],
+            to: vec![EmailAddress {
+                email: "test@example.com".to_string(),
+                name: None,
+            }],
             cc: None,
             bcc: None,
             from: None,

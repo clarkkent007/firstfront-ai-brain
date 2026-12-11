@@ -1,12 +1,12 @@
-use firstfront_core::{
-    VectorStore, VectorRecord, SearchResult, MetadataFilter, FilterCondition, FilterOperator,
-    ProviderResult, CoreError, TenantContext,
-};
-use sqlx::{PgPool, Postgres, Row};
-use pgvector::Vector as PgVector;
-use std::sync::Arc;
-use async_trait::async_trait;
 use crate::config::PgVectorConfig;
+use async_trait::async_trait;
+use firstfront_core::{
+    CoreError, FilterCondition, FilterOperator, MetadataFilter, ProviderResult, SearchResult,
+    TenantContext, VectorRecord, VectorStore,
+};
+use pgvector::Vector as PgVector;
+use sqlx::{PgPool, Postgres, Row};
+use std::sync::Arc;
 use uuid::Uuid;
 
 pub struct PgVectorProvider {
@@ -16,7 +16,8 @@ pub struct PgVectorProvider {
 
 impl PgVectorProvider {
     pub async fn new(config: &PgVectorConfig) -> ProviderResult<Self> {
-        let pool = PgPool::connect(&config.connection_string).await
+        let pool = PgPool::connect(&config.connection_string)
+            .await
             .map_err(|e| CoreError::Database(e))?;
 
         // Ensure pgvector extension and table exist
@@ -30,7 +31,8 @@ impl PgVectorProvider {
 
     async fn ensure_schema(pool: &PgPool, dimensions: usize) -> ProviderResult<()> {
         sqlx::query("CREATE EXTENSION IF NOT EXISTS vector")
-            .execute(pool).await
+            .execute(pool)
+            .await
             .map_err(|e| CoreError::Database(e))?;
 
         sqlx::query(&format!(
@@ -41,13 +43,19 @@ impl PgVectorProvider {
                 metadata JSONB NOT NULL DEFAULT '{{}}',
                 document TEXT,
                 created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-            )", dimensions))
-            .execute(pool).await
-            .map_err(|e| CoreError::Database(e))?;
+            )",
+            dimensions
+        ))
+        .execute(pool)
+        .await
+        .map_err(|e| CoreError::Database(e))?;
 
-        sqlx::query("CREATE INDEX IF NOT EXISTS idx_tenant_vectors_tenant_id ON tenant_vectors(tenant_id)")
-            .execute(pool).await
-            .map_err(|e| CoreError::Database(e))?;
+        sqlx::query(
+            "CREATE INDEX IF NOT EXISTS idx_tenant_vectors_tenant_id ON tenant_vectors(tenant_id)",
+        )
+        .execute(pool)
+        .await
+        .map_err(|e| CoreError::Database(e))?;
 
         sqlx::query(&format!(
             "CREATE INDEX IF NOT EXISTS idx_tenant_vectors_vector ON tenant_vectors USING ivfflat (vector vector_cosine_ops) WITH (lists = 100)"
@@ -58,7 +66,10 @@ impl PgVectorProvider {
         Ok(())
     }
 
-    fn build_where_clause(filter: &Option<MetadataFilter>, tenant_id: &str) -> (String, Vec<serde_json::Value>) {
+    fn build_where_clause(
+        filter: &Option<MetadataFilter>,
+        tenant_id: &str,
+    ) -> (String, Vec<serde_json::Value>) {
         let mut conditions = vec!["tenant_id = $1".to_string()];
         let mut params = vec![serde_json::json!(tenant_id)];
         let mut param_index = 2;
@@ -81,7 +92,10 @@ impl PgVectorProvider {
         (conditions.join(" AND "), params)
     }
 
-    fn build_condition(condition: &FilterCondition, param_index: usize) -> (String, serde_json::Value) {
+    fn build_condition(
+        condition: &FilterCondition,
+        param_index: usize,
+    ) -> (String, serde_json::Value) {
         let operator = match condition.operator {
             FilterOperator::Equals => "=",
             FilterOperator::NotEquals => "!=",
@@ -98,7 +112,10 @@ impl PgVectorProvider {
         };
 
         let key = &condition.key;
-        let clause = if matches!(condition.operator, FilterOperator::Exists | FilterOperator::NotExists) {
+        let clause = if matches!(
+            condition.operator,
+            FilterOperator::Exists | FilterOperator::NotExists
+        ) {
             format!("metadata ->> '{}' {}", key, operator)
         } else {
             format!("metadata ->> '{}' {} ${}", key, operator, param_index)
@@ -110,13 +127,21 @@ impl PgVectorProvider {
 
 #[async_trait]
 impl VectorStore for PgVectorProvider {
-    async fn upsert(&self, vectors: Vec<VectorRecord>, tenant: &TenantContext) -> ProviderResult<()> {
-        let mut tx = self.pool.begin().await.map_err(|e| CoreError::Database(e))?;
+    async fn upsert(
+        &self,
+        vectors: Vec<VectorRecord>,
+        tenant: &TenantContext,
+    ) -> ProviderResult<()> {
+        let mut tx = self
+            .pool
+            .begin()
+            .await
+            .map_err(|e| CoreError::Database(e))?;
 
         for record in vectors {
             let vector = PgVector::from(record.vector.clone());
-            let metadata = serde_json::to_value(&record.metadata)
-                .map_err(|e| CoreError::Serialization(e))?;
+            let metadata =
+                serde_json::to_value(&record.metadata).map_err(|e| CoreError::Serialization(e))?;
 
             sqlx::query(
                 "INSERT INTO tenant_vectors (id, tenant_id, vector, metadata, document, created_at)
@@ -124,7 +149,7 @@ impl VectorStore for PgVectorProvider {
                  ON CONFLICT (id) DO UPDATE SET
                     vector = EXCLUDED.vector,
                     metadata = EXCLUDED.metadata,
-                    document = EXCLUDED.document"
+                    document = EXCLUDED.document",
             )
             .bind(&record.id)
             .bind(&tenant.tenant_id)
@@ -132,7 +157,8 @@ impl VectorStore for PgVectorProvider {
             .bind(metadata)
             .bind(&record.document)
             .bind(record.created_at)
-            .execute(&mut *tx).await
+            .execute(&mut *tx)
+            .await
             .map_err(|e| CoreError::Database(e))?;
         }
 
@@ -155,7 +181,8 @@ impl VectorStore for PgVectorProvider {
              FROM tenant_vectors
              WHERE {}
              ORDER BY vector <=> $1
-             LIMIT $2", where_clause
+             LIMIT $2",
+            where_clause
         );
 
         let mut q = sqlx::query(&query).bind(vector).bind(top_k as i64);
@@ -163,14 +190,17 @@ impl VectorStore for PgVectorProvider {
             q = q.bind(param);
         }
 
-        let rows = q.fetch_all(&self.pool).await
+        let rows = q
+            .fetch_all(&self.pool)
+            .await
             .map_err(|e| CoreError::Database(e))?;
 
         let mut results = Vec::new();
         for row in rows {
-            let metadata: serde_json::Value = row.try_get("metadata")
+            let metadata: serde_json::Value = row
+                .try_get("metadata")
                 .map_err(|e| CoreError::Database(e))?;
-            let metadata_map: std::collections::HashMap<String, serde_json::Value> = 
+            let metadata_map: std::collections::HashMap<String, serde_json::Value> =
                 serde_json::from_value(metadata).unwrap_or_default();
 
             results.push(SearchResult {
@@ -200,7 +230,8 @@ impl VectorStore for PgVectorProvider {
             q = q.bind(id);
         }
 
-        q.execute(&self.pool).await
+        q.execute(&self.pool)
+            .await
             .map_err(|e| CoreError::Database(e))?;
 
         Ok(())
@@ -217,8 +248,10 @@ impl VectorStore for PgVectorProvider {
 
         if let Some(row) = row {
             let vector: PgVector = row.try_get("vector").map_err(|e| CoreError::Database(e))?;
-            let metadata: serde_json::Value = row.try_get("metadata").map_err(|e| CoreError::Database(e))?;
-            let metadata_map: std::collections::HashMap<String, serde_json::Value> = 
+            let metadata: serde_json::Value = row
+                .try_get("metadata")
+                .map_err(|e| CoreError::Database(e))?;
+            let metadata_map: std::collections::HashMap<String, serde_json::Value> =
                 serde_json::from_value(metadata).unwrap_or_default();
 
             Ok(Some(VectorRecord {
@@ -226,7 +259,9 @@ impl VectorStore for PgVectorProvider {
                 vector: vector.to_vec(),
                 metadata: metadata_map,
                 document: row.try_get("document").ok(),
-                created_at: row.try_get("created_at").map_err(|e| CoreError::Database(e))?,
+                created_at: row
+                    .try_get("created_at")
+                    .map_err(|e| CoreError::Database(e))?,
             }))
         } else {
             Ok(None)
@@ -234,12 +269,12 @@ impl VectorStore for PgVectorProvider {
     }
 
     async fn count(&self, tenant: &TenantContext) -> ProviderResult<u64> {
-        let count: i64 = sqlx::query_scalar(
-            "SELECT COUNT(*) FROM tenant_vectors WHERE tenant_id = $1"
-        )
-        .bind(&tenant.tenant_id)
-        .fetch_one(&self.pool).await
-            .map_err(|e| CoreError::Database(e))?;
+        let count: i64 =
+            sqlx::query_scalar("SELECT COUNT(*) FROM tenant_vectors WHERE tenant_id = $1")
+                .bind(&tenant.tenant_id)
+                .fetch_one(&self.pool)
+                .await
+                .map_err(|e| CoreError::Database(e))?;
 
         Ok(count as u64)
     }
@@ -262,7 +297,8 @@ mod tests {
     #[ignore]
     async fn test_pgvector_upsert_search() {
         let config = PgVectorConfig {
-            connection_string: "postgres://postgres:postgres@localhost:5432/firstfront_test".to_string(),
+            connection_string: "postgres://postgres:postgres@localhost:5432/firstfront_test"
+                .to_string(),
             dimensions: 384,
             index_type: None,
         };
@@ -279,8 +315,11 @@ mod tests {
         }];
 
         provider.upsert(vectors, &tenant).await.unwrap();
-        
-        let results = provider.search(vec![0.1; 384], 5, None, &tenant).await.unwrap();
+
+        let results = provider
+            .search(vec![0.1; 384], 5, None, &tenant)
+            .await
+            .unwrap();
         assert!(!results.is_empty());
         assert_eq!(results[0].id, "test-1");
     }

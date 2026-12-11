@@ -1,8 +1,8 @@
+use crate::error::CoreError;
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use uuid::Uuid;
-use crate::error::CoreError;
 
 pub type ProviderResult<T> = Result<T, CoreError>;
 
@@ -41,14 +41,37 @@ impl TenantContext {
 
 #[async_trait]
 pub trait AuthProvider: Send + Sync {
-    async fn validate_token(&self, token: &str, tenant: &TenantContext) -> ProviderResult<AuthClaims>;
-    async fn refresh_token(&self, refresh_token: &str, tenant: &TenantContext) -> ProviderResult<TokenPair>;
+    async fn validate_token(
+        &self,
+        token: &str,
+        tenant: &TenantContext,
+    ) -> ProviderResult<AuthClaims>;
+    async fn refresh_token(
+        &self,
+        refresh_token: &str,
+        tenant: &TenantContext,
+    ) -> ProviderResult<TokenPair>;
     async fn revoke_token(&self, token: &str, tenant: &TenantContext) -> ProviderResult<()>;
     async fn get_user(&self, user_id: &str, tenant: &TenantContext) -> ProviderResult<UserInfo>;
-    async fn create_user(&self, email: &str, password: &str, tenant: &TenantContext) -> ProviderResult<UserInfo>;
-    async fn update_user(&self, user_id: &str, updates: UserUpdates, tenant: &TenantContext) -> ProviderResult<UserInfo>;
+    async fn create_user(
+        &self,
+        email: &str,
+        password: &str,
+        tenant: &TenantContext,
+    ) -> ProviderResult<UserInfo>;
+    async fn update_user(
+        &self,
+        user_id: &str,
+        updates: UserUpdates,
+        tenant: &TenantContext,
+    ) -> ProviderResult<UserInfo>;
     async fn delete_user(&self, user_id: &str, tenant: &TenantContext) -> ProviderResult<()>;
-    async fn list_users(&self, tenant: &TenantContext, limit: u32, offset: u32) -> ProviderResult<Vec<UserInfo>>;
+    async fn list_users(
+        &self,
+        tenant: &TenantContext,
+        limit: u32,
+        offset: u32,
+    ) -> ProviderResult<Vec<UserInfo>>;
     fn provider_name(&self) -> &'static str;
 }
 
@@ -131,7 +154,11 @@ pub trait Transaction: Send + Sync {
 
 #[async_trait]
 pub trait VectorStore: Send + Sync {
-    async fn upsert(&self, vectors: Vec<VectorRecord>, tenant: &TenantContext) -> ProviderResult<()>;
+    async fn upsert(
+        &self,
+        vectors: Vec<VectorRecord>,
+        tenant: &TenantContext,
+    ) -> ProviderResult<()>;
     async fn search(
         &self,
         query_vector: Vec<f32>,
@@ -196,9 +223,21 @@ pub enum FilterOperator {
 
 #[async_trait]
 pub trait LLMProvider: Send + Sync {
-    async fn chat(&self, request: ChatRequest, tenant: &TenantContext) -> ProviderResult<ChatResponse>;
-    async fn stream_chat(&self, request: ChatRequest, tenant: &TenantContext) -> ProviderResult<Box<dyn StreamChatResponse>>;
-    async fn embed(&self, texts: Vec<String>, tenant: &TenantContext) -> ProviderResult<Vec<Vec<f32>>>;
+    async fn chat(
+        &self,
+        request: ChatRequest,
+        tenant: &TenantContext,
+    ) -> ProviderResult<ChatResponse>;
+    async fn stream_chat(
+        &self,
+        request: ChatRequest,
+        tenant: &TenantContext,
+    ) -> ProviderResult<Box<dyn StreamChatResponse>>;
+    async fn embed(
+        &self,
+        texts: Vec<String>,
+        tenant: &TenantContext,
+    ) -> ProviderResult<Vec<Vec<f32>>>;
     async fn list_models(&self) -> ProviderResult<Vec<ModelInfo>>;
     fn provider_name(&self) -> &'static str;
     fn max_context_tokens(&self) -> usize;
@@ -335,9 +374,24 @@ pub struct ModelInfo {
 
 #[async_trait]
 pub trait VoiceProvider: Send + Sync {
-    async fn transcribe(&self, audio: &[u8], format: AudioFormat, tenant: &TenantContext) -> ProviderResult<TranscriptionResult>;
-    async fn transcribe_stream(&self, audio_stream: Box<dyn AsyncRead + Send + Unpin>, format: AudioFormat, tenant: &TenantContext) -> ProviderResult<Box<dyn StreamTranscription>>;
-    async fn synthesize(&self, text: &str, voice: Option<&str>, tenant: &TenantContext) -> ProviderResult<AudioData>;
+    async fn transcribe(
+        &self,
+        audio: &[u8],
+        format: AudioFormat,
+        tenant: &TenantContext,
+    ) -> ProviderResult<TranscriptionResult>;
+    async fn transcribe_stream(
+        &self,
+        audio_stream: Box<dyn AsyncRead + Send + Unpin>,
+        format: AudioFormat,
+        tenant: &TenantContext,
+    ) -> ProviderResult<Box<dyn StreamTranscription>>;
+    async fn synthesize(
+        &self,
+        text: &str,
+        voice: Option<&str>,
+        tenant: &TenantContext,
+    ) -> ProviderResult<AudioData>;
     fn supported_formats(&self) -> Vec<AudioFormat>;
     fn supported_languages(&self) -> Vec<String>;
     fn provider_name(&self) -> &'static str;
@@ -390,10 +444,22 @@ pub struct AudioData {
 
 #[async_trait]
 pub trait EmailProvider: Send + Sync {
-    async fn send(&self, email: EmailMessage, tenant: &TenantContext) -> ProviderResult<EmailResult>;
-    async fn send_batch(&self, emails: Vec<EmailMessage>, tenant: &TenantContext) -> ProviderResult<Vec<EmailResult>>;
+    async fn send(
+        &self,
+        email: EmailMessage,
+        tenant: &TenantContext,
+    ) -> ProviderResult<EmailResult>;
+    async fn send_batch(
+        &self,
+        emails: Vec<EmailMessage>,
+        tenant: &TenantContext,
+    ) -> ProviderResult<Vec<EmailResult>>;
     async fn get_templates(&self, tenant: &TenantContext) -> ProviderResult<Vec<EmailTemplate>>;
-    async fn create_template(&self, template: EmailTemplate, tenant: &TenantContext) -> ProviderResult<EmailTemplate>;
+    async fn create_template(
+        &self,
+        template: EmailTemplate,
+        tenant: &TenantContext,
+    ) -> ProviderResult<EmailTemplate>;
     async fn track_event(&self, event: EmailEvent, tenant: &TenantContext) -> ProviderResult<()>;
     fn provider_name(&self) -> &'static str;
 }
@@ -485,8 +551,16 @@ pub enum EmailEventType {
 #[async_trait]
 pub trait SMSProvider: Send + Sync {
     async fn send(&self, message: SMSMessage, tenant: &TenantContext) -> ProviderResult<SMSResult>;
-    async fn send_batch(&self, messages: Vec<SMSMessage>, tenant: &TenantContext) -> ProviderResult<Vec<SMSResult>>;
-    async fn get_status(&self, message_id: &str, tenant: &TenantContext) -> ProviderResult<SMSStatus>;
+    async fn send_batch(
+        &self,
+        messages: Vec<SMSMessage>,
+        tenant: &TenantContext,
+    ) -> ProviderResult<Vec<SMSResult>>;
+    async fn get_status(
+        &self,
+        message_id: &str,
+        tenant: &TenantContext,
+    ) -> ProviderResult<SMSStatus>;
     async fn receive(&self, tenant: &TenantContext) -> ProviderResult<Vec<IncomingSMS>>;
     fn provider_name(&self) -> &'static str;
 }
@@ -541,16 +615,51 @@ pub struct IncomingSMS {
 
 #[async_trait]
 pub trait AutomationProvider: Send + Sync {
-    async fn create_workflow(&self, workflow: WorkflowDefinition, tenant: &TenantContext) -> ProviderResult<Workflow>;
-    async fn get_workflow(&self, id: &str, tenant: &TenantContext) -> ProviderResult<Option<Workflow>>;
-    async fn update_workflow(&self, id: &str, workflow: WorkflowDefinition, tenant: &TenantContext) -> ProviderResult<Workflow>;
+    async fn create_workflow(
+        &self,
+        workflow: WorkflowDefinition,
+        tenant: &TenantContext,
+    ) -> ProviderResult<Workflow>;
+    async fn get_workflow(
+        &self,
+        id: &str,
+        tenant: &TenantContext,
+    ) -> ProviderResult<Option<Workflow>>;
+    async fn update_workflow(
+        &self,
+        id: &str,
+        workflow: WorkflowDefinition,
+        tenant: &TenantContext,
+    ) -> ProviderResult<Workflow>;
     async fn delete_workflow(&self, id: &str, tenant: &TenantContext) -> ProviderResult<()>;
     async fn list_workflows(&self, tenant: &TenantContext) -> ProviderResult<Vec<Workflow>>;
-    async fn execute_workflow(&self, id: &str, input: serde_json::Value, tenant: &TenantContext) -> ProviderResult<WorkflowExecution>;
-    async fn get_execution(&self, execution_id: &str, tenant: &TenantContext) -> ProviderResult<Option<WorkflowExecution>>;
-    async fn list_executions(&self, workflow_id: &str, tenant: &TenantContext) -> ProviderResult<Vec<WorkflowExecution>>;
-    async fn cancel_execution(&self, execution_id: &str, tenant: &TenantContext) -> ProviderResult<()>;
-    async fn register_webhook(&self, workflow_id: &str, webhook: WebhookConfig, tenant: &TenantContext) -> ProviderResult<Webhook>;
+    async fn execute_workflow(
+        &self,
+        id: &str,
+        input: serde_json::Value,
+        tenant: &TenantContext,
+    ) -> ProviderResult<WorkflowExecution>;
+    async fn get_execution(
+        &self,
+        execution_id: &str,
+        tenant: &TenantContext,
+    ) -> ProviderResult<Option<WorkflowExecution>>;
+    async fn list_executions(
+        &self,
+        workflow_id: &str,
+        tenant: &TenantContext,
+    ) -> ProviderResult<Vec<WorkflowExecution>>;
+    async fn cancel_execution(
+        &self,
+        execution_id: &str,
+        tenant: &TenantContext,
+    ) -> ProviderResult<()>;
+    async fn register_webhook(
+        &self,
+        workflow_id: &str,
+        webhook: WebhookConfig,
+        tenant: &TenantContext,
+    ) -> ProviderResult<Webhook>;
     fn provider_name(&self) -> &'static str;
 }
 
@@ -661,13 +770,33 @@ pub struct Webhook {
 
 #[async_trait]
 pub trait StorageProvider: Send + Sync {
-    async fn upload(&self, key: &str, data: &[u8], content_type: &str, tenant: &TenantContext) -> ProviderResult<StorageObject>;
+    async fn upload(
+        &self,
+        key: &str,
+        data: &[u8],
+        content_type: &str,
+        tenant: &TenantContext,
+    ) -> ProviderResult<StorageObject>;
     async fn download(&self, key: &str, tenant: &TenantContext) -> ProviderResult<Vec<u8>>;
     async fn delete(&self, key: &str, tenant: &TenantContext) -> ProviderResult<()>;
-    async fn list(&self, prefix: &str, tenant: &TenantContext) -> ProviderResult<Vec<StorageObject>>;
+    async fn list(
+        &self,
+        prefix: &str,
+        tenant: &TenantContext,
+    ) -> ProviderResult<Vec<StorageObject>>;
     async fn exists(&self, key: &str, tenant: &TenantContext) -> ProviderResult<bool>;
-    async fn get_presigned_url(&self, key: &str, expiration_seconds: u64, tenant: &TenantContext) -> ProviderResult<String>;
-    async fn copy(&self, from_key: &str, to_key: &str, tenant: &TenantContext) -> ProviderResult<StorageObject>;
+    async fn get_presigned_url(
+        &self,
+        key: &str,
+        expiration_seconds: u64,
+        tenant: &TenantContext,
+    ) -> ProviderResult<String>;
+    async fn copy(
+        &self,
+        from_key: &str,
+        to_key: &str,
+        tenant: &TenantContext,
+    ) -> ProviderResult<StorageObject>;
     fn provider_name(&self) -> &'static str;
 }
 
@@ -683,13 +812,41 @@ pub struct StorageObject {
 
 #[async_trait]
 pub trait CalendarProvider: Send + Sync {
-    async fn create_event(&self, event: CalendarEvent, tenant: &TenantContext) -> ProviderResult<CalendarEvent>;
-    async fn get_event(&self, id: &str, tenant: &TenantContext) -> ProviderResult<Option<CalendarEvent>>;
-    async fn update_event(&self, id: &str, event: CalendarEvent, tenant: &TenantContext) -> ProviderResult<CalendarEvent>;
+    async fn create_event(
+        &self,
+        event: CalendarEvent,
+        tenant: &TenantContext,
+    ) -> ProviderResult<CalendarEvent>;
+    async fn get_event(
+        &self,
+        id: &str,
+        tenant: &TenantContext,
+    ) -> ProviderResult<Option<CalendarEvent>>;
+    async fn update_event(
+        &self,
+        id: &str,
+        event: CalendarEvent,
+        tenant: &TenantContext,
+    ) -> ProviderResult<CalendarEvent>;
     async fn delete_event(&self, id: &str, tenant: &TenantContext) -> ProviderResult<()>;
-    async fn list_events(&self, start: chrono::DateTime<chrono::Utc>, end: chrono::DateTime<chrono::Utc>, tenant: &TenantContext) -> ProviderResult<Vec<CalendarEvent>>;
-    async fn get_availability(&self, calendar_id: &str, start: chrono::DateTime<chrono::Utc>, end: chrono::DateTime<chrono::Utc>, tenant: &TenantContext) -> ProviderResult<Vec<AvailabilitySlot>>;
-    async fn create_booking(&self, booking: BookingRequest, tenant: &TenantContext) -> ProviderResult<Booking>;
+    async fn list_events(
+        &self,
+        start: chrono::DateTime<chrono::Utc>,
+        end: chrono::DateTime<chrono::Utc>,
+        tenant: &TenantContext,
+    ) -> ProviderResult<Vec<CalendarEvent>>;
+    async fn get_availability(
+        &self,
+        calendar_id: &str,
+        start: chrono::DateTime<chrono::Utc>,
+        end: chrono::DateTime<chrono::Utc>,
+        tenant: &TenantContext,
+    ) -> ProviderResult<Vec<AvailabilitySlot>>;
+    async fn create_booking(
+        &self,
+        booking: BookingRequest,
+        tenant: &TenantContext,
+    ) -> ProviderResult<Booking>;
     fn provider_name(&self) -> &'static str;
 }
 
@@ -824,20 +981,68 @@ pub enum BookingStatus {
 
 #[async_trait]
 pub trait BillingProvider: Send + Sync {
-    async fn create_customer(&self, customer: Customer, tenant: &TenantContext) -> ProviderResult<Customer>;
-    async fn get_customer(&self, id: &str, tenant: &TenantContext) -> ProviderResult<Option<Customer>>;
-    async fn update_customer(&self, id: &str, customer: CustomerUpdate, tenant: &TenantContext) -> ProviderResult<Customer>;
+    async fn create_customer(
+        &self,
+        customer: Customer,
+        tenant: &TenantContext,
+    ) -> ProviderResult<Customer>;
+    async fn get_customer(
+        &self,
+        id: &str,
+        tenant: &TenantContext,
+    ) -> ProviderResult<Option<Customer>>;
+    async fn update_customer(
+        &self,
+        id: &str,
+        customer: CustomerUpdate,
+        tenant: &TenantContext,
+    ) -> ProviderResult<Customer>;
     async fn delete_customer(&self, id: &str, tenant: &TenantContext) -> ProviderResult<()>;
-    async fn create_subscription(&self, subscription: SubscriptionRequest, tenant: &TenantContext) -> ProviderResult<Subscription>;
-    async fn get_subscription(&self, id: &str, tenant: &TenantContext) -> ProviderResult<Option<Subscription>>;
-    async fn update_subscription(&self, id: &str, subscription: SubscriptionUpdate, tenant: &TenantContext) -> ProviderResult<Subscription>;
+    async fn create_subscription(
+        &self,
+        subscription: SubscriptionRequest,
+        tenant: &TenantContext,
+    ) -> ProviderResult<Subscription>;
+    async fn get_subscription(
+        &self,
+        id: &str,
+        tenant: &TenantContext,
+    ) -> ProviderResult<Option<Subscription>>;
+    async fn update_subscription(
+        &self,
+        id: &str,
+        subscription: SubscriptionUpdate,
+        tenant: &TenantContext,
+    ) -> ProviderResult<Subscription>;
     async fn cancel_subscription(&self, id: &str, tenant: &TenantContext) -> ProviderResult<()>;
-    async fn create_invoice(&self, invoice: InvoiceRequest, tenant: &TenantContext) -> ProviderResult<Invoice>;
-    async fn get_invoice(&self, id: &str, tenant: &TenantContext) -> ProviderResult<Option<Invoice>>;
+    async fn create_invoice(
+        &self,
+        invoice: InvoiceRequest,
+        tenant: &TenantContext,
+    ) -> ProviderResult<Invoice>;
+    async fn get_invoice(
+        &self,
+        id: &str,
+        tenant: &TenantContext,
+    ) -> ProviderResult<Option<Invoice>>;
     async fn send_invoice(&self, id: &str, tenant: &TenantContext) -> ProviderResult<()>;
-    async fn create_payment_method(&self, payment_method: PaymentMethodRequest, tenant: &TenantContext) -> ProviderResult<PaymentMethod>;
-    async fn attach_payment_method(&self, customer_id: &str, payment_method_id: &str, tenant: &TenantContext) -> ProviderResult<()>;
-    async fn handle_webhook(&self, payload: &[u8], signature: &str, tenant: &TenantContext) -> ProviderResult<WebhookEvent>;
+    async fn create_payment_method(
+        &self,
+        payment_method: PaymentMethodRequest,
+        tenant: &TenantContext,
+    ) -> ProviderResult<PaymentMethod>;
+    async fn attach_payment_method(
+        &self,
+        customer_id: &str,
+        payment_method_id: &str,
+        tenant: &TenantContext,
+    ) -> ProviderResult<()>;
+    async fn handle_webhook(
+        &self,
+        payload: &[u8],
+        signature: &str,
+        tenant: &TenantContext,
+    ) -> ProviderResult<WebhookEvent>;
     fn provider_name(&self) -> &'static str;
 }
 
@@ -1043,13 +1248,45 @@ pub struct WebhookEvent {
 #[async_trait]
 pub trait GitProvider: Send + Sync {
     async fn init_repo(&self, repo_name: &str, tenant: &TenantContext) -> ProviderResult<GitRepo>;
-    async fn clone_repo(&self, repo_url: &str, local_path: &str, tenant: &TenantContext) -> ProviderResult<GitRepo>;
-    async fn commit_and_push(&self, repo: &GitRepo, message: &str, files: Vec<GitFile>, tenant: &TenantContext) -> ProviderResult<GitCommit>;
+    async fn clone_repo(
+        &self,
+        repo_url: &str,
+        local_path: &str,
+        tenant: &TenantContext,
+    ) -> ProviderResult<GitRepo>;
+    async fn commit_and_push(
+        &self,
+        repo: &GitRepo,
+        message: &str,
+        files: Vec<GitFile>,
+        tenant: &TenantContext,
+    ) -> ProviderResult<GitCommit>;
     async fn pull(&self, repo: &GitRepo, tenant: &TenantContext) -> ProviderResult<()>;
-    async fn get_file(&self, repo: &GitRepo, path: &str, tenant: &TenantContext) -> ProviderResult<Option<GitFile>>;
-    async fn list_files(&self, repo: &GitRepo, path: &str, tenant: &TenantContext) -> ProviderResult<Vec<GitFile>>;
-    async fn create_branch(&self, repo: &GitRepo, branch_name: &str, tenant: &TenantContext) -> ProviderResult<()>;
-    async fn merge_branch(&self, repo: &GitRepo, from_branch: &str, to_branch: &str, tenant: &TenantContext) -> ProviderResult<GitMergeResult>;
+    async fn get_file(
+        &self,
+        repo: &GitRepo,
+        path: &str,
+        tenant: &TenantContext,
+    ) -> ProviderResult<Option<GitFile>>;
+    async fn list_files(
+        &self,
+        repo: &GitRepo,
+        path: &str,
+        tenant: &TenantContext,
+    ) -> ProviderResult<Vec<GitFile>>;
+    async fn create_branch(
+        &self,
+        repo: &GitRepo,
+        branch_name: &str,
+        tenant: &TenantContext,
+    ) -> ProviderResult<()>;
+    async fn merge_branch(
+        &self,
+        repo: &GitRepo,
+        from_branch: &str,
+        to_branch: &str,
+        tenant: &TenantContext,
+    ) -> ProviderResult<GitMergeResult>;
     fn provider_name(&self) -> &'static str;
 }
 
@@ -1100,20 +1337,24 @@ pub struct GitMergeResult {
 
 pub mod prelude {
     pub use super::{
-        AuthProvider, AuthClaims, TokenPair, UserInfo, UserUpdates,
-        Database, Transaction,
-        VectorStore, VectorRecord, SearchResult, MetadataFilter, FilterCondition, FilterOperator,
-        LLMProvider, ChatRequest, ChatMessage, MessageRole, ToolCall, FunctionCall, Tool, ToolChoice, FunctionDefinition,
-        ChatResponse, ChatChoice, Usage, StreamChatResponse, ChatResponseChunk, ChatChoiceChunk, ChatMessageDelta, ModelInfo,
-        VoiceProvider, AudioFormat, TranscriptionResult, TranscriptionSegment, StreamTranscription, AudioData,
-        EmailProvider, EmailMessage, EmailAddress, EmailAttachment, EmailResult, EmailStatus, EmailTemplate, EmailEvent, EmailEventType,
-        SMSProvider, SMSMessage, SMSResult, SMSStatus, IncomingSMS,
-        AutomationProvider, WorkflowDefinition, WorkflowTrigger, WorkflowStep, RetryPolicy, Workflow, WorkflowStatus, WorkflowExecution, StepExecution, ExecutionStatus, WebhookConfig, Webhook,
-        StorageProvider, StorageObject,
-        CalendarProvider, CalendarEvent, Attendee, AttendeeStatus, AttendeeResponseStatus, RecurrenceRule, RecurrenceFrequency, Reminder, ReminderMethod, EventStatus, EventTransparency, AvailabilitySlot, BookingRequest, Booking, BookingStatus,
-        BillingProvider, Customer, CustomerUpdate, Address, SubscriptionRequest, Subscription, SubscriptionStatus, SubscriptionItem, SubscriptionUpdate, InvoiceRequest, Invoice, InvoiceStatus, InvoiceItem, PaymentMethodRequest, PaymentType, CardDetails, BankAccountDetails, PaymentMethod, WebhookEvent,
-        GitProvider, GitRepo, GitFile, GitCommit, GitAuthor, GitMergeResult,
-        TenantContext,
-        ProviderResult, CoreError,
+        Address, Attendee, AttendeeResponseStatus, AttendeeStatus, AudioData, AudioFormat,
+        AuthClaims, AuthProvider, AutomationProvider, AvailabilitySlot, BankAccountDetails,
+        BillingProvider, Booking, BookingRequest, BookingStatus, CalendarEvent, CalendarProvider,
+        CardDetails, ChatChoice, ChatChoiceChunk, ChatMessage, ChatMessageDelta, ChatRequest,
+        ChatResponse, ChatResponseChunk, CoreError, Customer, CustomerUpdate, Database,
+        EmailAddress, EmailAttachment, EmailEvent, EmailEventType, EmailMessage, EmailProvider,
+        EmailResult, EmailStatus, EmailTemplate, EventStatus, EventTransparency, ExecutionStatus,
+        FilterCondition, FilterOperator, FunctionCall, FunctionDefinition, GitAuthor, GitCommit,
+        GitFile, GitMergeResult, GitProvider, GitRepo, IncomingSMS, Invoice, InvoiceItem,
+        InvoiceRequest, InvoiceStatus, LLMProvider, MessageRole, MetadataFilter, ModelInfo,
+        PaymentMethod, PaymentMethodRequest, PaymentType, ProviderResult, RecurrenceFrequency,
+        RecurrenceRule, Reminder, ReminderMethod, RetryPolicy, SMSMessage, SMSProvider, SMSResult,
+        SMSStatus, SearchResult, StepExecution, StorageObject, StorageProvider, StreamChatResponse,
+        StreamTranscription, Subscription, SubscriptionItem, SubscriptionRequest,
+        SubscriptionStatus, SubscriptionUpdate, TenantContext, TokenPair, Tool, ToolCall,
+        ToolChoice, Transaction, TranscriptionResult, TranscriptionSegment, Usage, UserInfo,
+        UserUpdates, VectorRecord, VectorStore, VoiceProvider, Webhook, WebhookConfig,
+        WebhookEvent, Workflow, WorkflowDefinition, WorkflowExecution, WorkflowStatus,
+        WorkflowStep, WorkflowTrigger,
     };
 }

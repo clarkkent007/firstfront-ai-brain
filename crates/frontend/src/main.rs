@@ -1,11 +1,11 @@
+use firstfront_frontend::app::App;
 use leptos::*;
 use leptos_meta::*;
 use leptos_router::*;
-use firstfront_frontend::app::App;
 
 pub fn main() {
     console_error_panic_hook::set_once();
-    
+
     mount_to_body(|| {
         view! {
             <Meta name="viewport" content="width=device-width, initial-scale=1.0"/>

@@ -1,11 +1,11 @@
-use firstfront_core::{
-    SMSProvider, SMSMessage, SMSResult, SMSStatus, SMSStatus as SMSStatusEnum, IncomingSMS,
-    ProviderResult, CoreError, TenantContext,
-};
-use std::sync::Arc;
-use async_trait::async_trait;
-use std::process::Command;
 use crate::config::GammuConfig;
+use async_trait::async_trait;
+use firstfront_core::{
+    CoreError, IncomingSMS, ProviderResult, SMSMessage, SMSProvider, SMSResult, SMSStatus,
+    SMSStatus as SMSStatusEnum, TenantContext,
+};
+use std::process::Command;
+use std::sync::Arc;
 
 pub struct GammuProvider {
     config: GammuConfig,
@@ -49,7 +49,8 @@ impl GammuProvider {
 
         let stdout = String::from_utf8_lossy(&output.stdout);
         // Parse message ID from output
-        let message_id = stdout.lines()
+        let message_id = stdout
+            .lines()
             .find(|l| l.contains("Message ID"))
             .and_then(|l| l.split(':').nth(1))
             .map(|s| s.trim().to_string())
@@ -61,7 +62,11 @@ impl GammuProvider {
 
 #[async_trait]
 impl SMSProvider for GammuProvider {
-    async fn send(&self, message: SMSMessage, _tenant: &TenantContext) -> ProviderResult<SMSResult> {
+    async fn send(
+        &self,
+        message: SMSMessage,
+        _tenant: &TenantContext,
+    ) -> ProviderResult<SMSResult> {
         let message_id = self.send_sms_gammu(&message.to, &message.body)?;
 
         Ok(SMSResult {
@@ -74,7 +79,11 @@ impl SMSProvider for GammuProvider {
         })
     }
 
-    async fn send_batch(&self, messages: Vec<SMSMessage>, tenant: &TenantContext) -> ProviderResult<Vec<SMSResult>> {
+    async fn send_batch(
+        &self,
+        messages: Vec<SMSMessage>,
+        tenant: &TenantContext,
+    ) -> ProviderResult<Vec<SMSResult>> {
         let mut results = Vec::new();
         for message in messages {
             let result = self.send(message, tenant).await?;
@@ -83,7 +92,11 @@ impl SMSProvider for GammuProvider {
         Ok(results)
     }
 
-    async fn get_status(&self, message_id: &str, _tenant: &TenantContext) -> ProviderResult<SMSStatusEnum> {
+    async fn get_status(
+        &self,
+        message_id: &str,
+        _tenant: &TenantContext,
+    ) -> ProviderResult<SMSStatusEnum> {
         // Gammu doesn't provide status checking easily
         // Would need to parse gammu --getallsms for delivery reports
         Ok(SMSStatusEnum::Sent)
@@ -106,8 +119,10 @@ impl SMSProvider for GammuProvider {
 
         // Parse gammu output (simplified)
         for block in stdout.split("SMS") {
-            if block.trim().is_empty() { continue; }
-            
+            if block.trim().is_empty() {
+                continue;
+            }
+
             let lines: Vec<&str> = block.lines().collect();
             let mut from = "";
             let mut text = "";
@@ -120,7 +135,9 @@ impl SMSProvider for GammuProvider {
                     text = line.split(':').nth(1).unwrap_or("").trim();
                 } else if line.contains("DateTime:") {
                     let dt_str = line.split(':').skip(1).collect::<Vec<_>>().join(":");
-                    if let Ok(dt) = chrono::DateTime::parse_from_str(dt_str.trim(), "%Y-%m-%d %H:%M:%S %z") {
+                    if let Ok(dt) =
+                        chrono::DateTime::parse_from_str(dt_str.trim(), "%Y-%m-%d %H:%M:%S %z")
+                    {
                         timestamp = dt.with_timezone(&chrono::Utc);
                     }
                 }
@@ -163,7 +180,7 @@ mod tests {
         };
 
         let provider = GammuProvider::new(&config).await.unwrap();
-        
+
         let message = SMSMessage {
             to: "+15559876543".to_string(),
             from: None,

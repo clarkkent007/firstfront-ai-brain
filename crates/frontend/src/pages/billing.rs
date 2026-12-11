@@ -1,6 +1,6 @@
+use crate::components::{badge::*, button::*, card::*, modal::*};
 use leptos::*;
 use leptos_router::*;
-use crate::components::{card::*, button::*, badge::*, modal::*};
 
 #[component]
 pub fn Billing() -> impl IntoView {
@@ -24,7 +24,7 @@ pub fn Billing() -> impl IntoView {
                 <h1>"Billing & Usage"</h1>
                 <p class="page-subtitle">"Manage your subscription and monitor usage"</p>
             </div>
-            
+
             <div class="billing-layout">
                 <div class="billing-main">
                     <CurrentPlanCard plan=current_plan on_change=set_current_plan/>
@@ -32,7 +32,7 @@ pub fn Billing() -> impl IntoView {
                     <BillingHistory/>
                     <PaymentMethods/>
                 </div>
-                
+
                 <aside class="billing-sidebar">
                     <div class="card">
                         <h3>"Quick Actions"</h3>
@@ -96,7 +96,7 @@ fn CurrentPlanCard(plan: ReadSignal<String>, on_change: WriteSignal<String>) -> 
                 </div>
                 <Badge variant="success">"Active"</Badge>
             </div>
-            
+
             <div class="plan-features">
                 <div class="feature"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg><span>"1M AI tokens/month"</span></div>
                 <div class="feature"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg><span>"500 voice minutes/month"</span></div>
@@ -107,7 +107,7 @@ fn CurrentPlanCard(plan: ReadSignal<String>, on_change: WriteSignal<String>) -> 
                 <div class="feature"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg><span>"Priority support"</span></div>
                 <div class="feature"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg><span>"Audit logs"</span></div>
             </div>
-            
+
             <div class="plan-price">
                 <span class="price">"$399"</span>
                 <span class="period">"/month"</span>
@@ -120,13 +120,49 @@ fn CurrentPlanCard(plan: ReadSignal<String>, on_change: WriteSignal<String>) -> 
 #[component]
 fn UsageOverview(usage: ReadSignal<Usage>) -> impl IntoView {
     let usage_bars = vec![
-        ("AI Tokens", usage.get().ai_tokens as f64 / usage.get().ai_tokens_limit as f64, format!("{} / {}", format_number(usage.get().ai_tokens), format_number(usage.get().ai_tokens_limit))),
-        ("Voice Minutes", usage.get().voice_minutes as f64 / usage.get().voice_minutes_limit as f64, format!("{} / {} min", usage.get().voice_minutes, usage.get().voice_minutes_limit)),
-        ("Emails", usage.get().emails_sent as f64 / usage.get().emails_limit as f64, format!("{} / {}", format_number(usage.get().emails_sent), format_number(usage.get().emails_limit))),
-        ("SMS", usage.get().sms_sent as f64 / usage.get().sms_limit as f64, format!("{} / {}", usage.get().sms_sent, usage.get().sms_limit)),
-        ("Storage", usage.get().storage_gb / usage.get().storage_limit_gb as f64, format!("{:.1} / {} GB", usage.get().storage_gb, usage.get().storage_limit_gb)),
+        (
+            "AI Tokens",
+            usage.get().ai_tokens as f64 / usage.get().ai_tokens_limit as f64,
+            format!(
+                "{} / {}",
+                format_number(usage.get().ai_tokens),
+                format_number(usage.get().ai_tokens_limit)
+            ),
+        ),
+        (
+            "Voice Minutes",
+            usage.get().voice_minutes as f64 / usage.get().voice_minutes_limit as f64,
+            format!(
+                "{} / {} min",
+                usage.get().voice_minutes,
+                usage.get().voice_minutes_limit
+            ),
+        ),
+        (
+            "Emails",
+            usage.get().emails_sent as f64 / usage.get().emails_limit as f64,
+            format!(
+                "{} / {}",
+                format_number(usage.get().emails_sent),
+                format_number(usage.get().emails_limit)
+            ),
+        ),
+        (
+            "SMS",
+            usage.get().sms_sent as f64 / usage.get().sms_limit as f64,
+            format!("{} / {}", usage.get().sms_sent, usage.get().sms_limit),
+        ),
+        (
+            "Storage",
+            usage.get().storage_gb / usage.get().storage_limit_gb as f64,
+            format!(
+                "{:.1} / {} GB",
+                usage.get().storage_gb,
+                usage.get().storage_limit_gb
+            ),
+        ),
     ];
-    
+
     view! {
         <div class="card usage-overview">
             <h3>"Current Month Usage"</h3>
@@ -167,7 +203,7 @@ fn BillingHistory() -> impl IntoView {
         ("INV-2026-003", "Oct 1, 2026", "$399.00", "Paid"),
         ("INV-2026-004", "Sep 1, 2026", "$99.00", "Paid"),
     ];
-    
+
     view! {
         <div class="card">
             <div class="card-header">

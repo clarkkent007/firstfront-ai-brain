@@ -14,7 +14,7 @@ pub fn ProviderStatus() -> impl IntoView {
         ("Git", "Gitea", true, "v1.21"),
         ("Automation", "Windmill", true, "running"),
     ]);
-    
+
     view! {
         <div class=move || format!("provider-status {}", if show.get() { "open" } else { "" })>
             <button class="provider-status-trigger" on:click=move |_| set_show.set(!show.get())>
@@ -24,7 +24,7 @@ pub fn ProviderStatus() -> impl IntoView {
                 </svg>
                 <span class="status-indicator" class:healthy=move || providers.get().iter().all(|(_, _, healthy, _)| *healthy)></span>
             </button>
-            
+
             <Show when=show>
                 <div class="provider-status-panel">
                     <div class="panel-header">
@@ -35,7 +35,7 @@ pub fn ProviderStatus() -> impl IntoView {
                             </svg>
                         </button>
                     </div>
-                    
+
                     <div class="provider-list">
                         {providers.get().into_iter().map(|(name, provider, healthy, details)| {
                             view! {
@@ -53,7 +53,7 @@ pub fn ProviderStatus() -> impl IntoView {
                             }
                         }).collect::<Vec<_>>()}
                     </div>
-                    
+
                     <div class="panel-footer">
                         <A href="/settings/providers" class="btn btn-secondary">"Configure Providers"</A>
                     </div>

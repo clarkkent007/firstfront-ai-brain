@@ -3,24 +3,29 @@ use leptos_meta::*;
 use leptos_router::*;
 use leptos_use::use_local_storage;
 
+mod api;
 mod components;
 mod pages;
-mod api;
-mod context;
-mod utils;
 
-use components::{Layout, Sidebar, Header, ProviderStatus};
-use pages::{Dashboard, BrainEditor, Settings, Providers, Chat, Voice, Automations, Billing, Calendar, CRM};
+use components::{Header, Layout, ProviderStatus, Sidebar};
+use pages::{
+    Automations, Billing, BrainEditor, Calendar, Chat, Dashboard, Providers, Settings, Voice, CRM,
+};
 
 #[component]
 pub fn App() -> impl IntoView {
     provide_meta_context();
-    
-    let (theme, set_theme) = use_local_storage::<String>("theme".to_string(), || "dark".to_string());
-    
+
+    let (theme, set_theme) =
+        use_local_storage::<String>("theme".to_string(), || "dark".to_string());
+
     let toggle_theme = move |_| {
         set_theme.update(|t| {
-            *t = if t == "dark" { "light".to_string() } else { "dark".to_string() };
+            *t = if t == "dark" {
+                "light".to_string()
+            } else {
+                "dark".to_string()
+            };
         });
     };
 
@@ -28,7 +33,7 @@ pub fn App() -> impl IntoView {
         <Stylesheet id="leptos" href="/pkg/firstfront-frontend.css"/>
         <Meta name="viewport" content="width=device-width, initial-scale=1.0"/>
         <Meta name="theme-color" content="#1a1a2e"/>
-        
+
         <div class=move || format!("app {}", theme.get())>
             <Router>
                 <Routes>
@@ -61,21 +66,22 @@ fn Login() -> impl IntoView {
     let (password, set_password) = create_signal(String::new());
     let (loading, set_loading) = create_signal(false);
     let (error, set_error) = create_signal(None::<String>);
-    
+
     let login = create_action(move |_| {
         let email = email.get();
         let password = password.get();
         async move {
             set_loading.set(true);
             set_error.set(None);
-            
+
             // Call API
             let client = reqwest::Client::new();
-            let res = client.post("/api/v1/auth/login")
+            let res = client
+                .post("/api/v1/auth/login")
                 .json(&serde_json::json!({ "email": email, "password": password }))
                 .send()
                 .await;
-            
+
             match res {
                 Ok(resp) if resp.status().is_success() => {
                     // Store token and redirect
@@ -88,14 +94,19 @@ fn Login() -> impl IntoView {
                 }
                 Ok(resp) => {
                     if let Ok(err) = resp.json::<serde_json::Value>().await {
-                        set_error.set(err.get("detail").and_then(|v| v.as_str()).map(|s| s.to_string()).unwrap_or_else(|| "Login failed".to_string()));
+                        set_error.set(
+                            err.get("detail")
+                                .and_then(|v| v.as_str())
+                                .map(|s| s.to_string())
+                                .unwrap_or_else(|| "Login failed".to_string()),
+                        );
                     }
                 }
                 Err(e) => {
                     set_error.set(Some(e.to_string()));
                 }
             }
-            
+
             set_loading.set(false);
         }
     });
@@ -107,7 +118,7 @@ fn Login() -> impl IntoView {
                     <h1>"FirstFront AI Brain"</h1>
                     <p>"Sign in to your workspace"</p>
                 </div>
-                
+
                 <form on:submit=move |ev| {
                     ev.prevent_default();
                     login.dispatch(());
@@ -115,7 +126,7 @@ fn Login() -> impl IntoView {
                     <Show when=move || error.get().is_some()>
                         <div class="alert error">{move || error.get().unwrap()}</div>
                     </Show>
-                    
+
                     <div class="form-group">
                         <label for="email">"Email"</label>
                         <input
@@ -127,7 +138,7 @@ fn Login() -> impl IntoView {
                             required
                         />
                     </div>
-                    
+
                     <div class="form-group">
                         <label for="password">"Password"</label>
                         <input
@@ -139,12 +150,12 @@ fn Login() -> impl IntoView {
                             required
                         />
                     </div>
-                    
+
                     <button type="submit" class="btn btn-primary" disabled=loading>
                         {move || if loading.get() { "Signing in..." } else { "Sign in" }}
                     </button>
                 </form>
-                
+
                 <div class="login-footer">
                     <p>"Don't have an account? "<a href="/register">"Create one"</a></p>
                 </div>

@@ -1,6 +1,6 @@
+use crate::components::{badge::*, button::*, card::*, toast::*};
 use leptos::*;
 use leptos_router::*;
-use crate::components::{button::*, card::*, badge::*, toast::*};
 
 #[component]
 pub fn Voice() -> impl IntoView {
@@ -9,7 +9,7 @@ pub fn Voice() -> impl IntoView {
     let (audio_level, set_audio_level) = create_signal(0.0);
     let (duration, set_duration) = create_signal(0);
     let (hotkey, set_hotkey) = create_signal("⌘+Shift+V".to_string());
-    
+
     let start_recording = create_action(move |_| {
         set_recording.set(true);
         set_duration.set(0);
@@ -18,7 +18,7 @@ pub fn Voice() -> impl IntoView {
             // In real app, call API to start recording
         }
     });
-    
+
     let stop_recording = create_action(move |_| {
         set_recording.set(false);
         // Stop and transcribe
@@ -51,8 +51,8 @@ pub fn Voice() -> impl IntoView {
                     <p class="page-subtitle">"Capture thoughts hands-free - they're transcribed and added to your Business Brain"</p>
                 </div>
                 <div class="page-actions">
-                    <button class="btn btn-primary btn-lg" 
-                        class:recording=recording 
+                    <button class="btn btn-primary btn-lg"
+                        class:recording=recording
                         on:click=toggle_recording
                         disabled=recording
                     >
@@ -66,7 +66,7 @@ pub fn Voice() -> impl IntoView {
                     <span class="hotkey-hint">{format!("Hotkey: {}", hotkey.get())}</span>
                 </div>
             </div>
-            
+
             <div class="voice-layout">
                 <div class="voice-main">
                     <Show when=recording fallback=|| ()>
@@ -81,7 +81,7 @@ pub fn Voice() -> impl IntoView {
                                     {move || format!("{:02}:{:02}", duration.get() / 60, duration.get() % 60)}
                                 </div>
                             </div>
-                            
+
                             <div class="recording-controls">
                                 <button class="btn btn-danger btn-lg" on:click=toggle_recording>
                                     <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
@@ -90,7 +90,7 @@ pub fn Voice() -> impl IntoView {
                                     "Stop Recording"
                                 </button>
                             </div>
-                            
+
                             <div class="recording-hint">
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                     <circle cx="12" cy="12" r="10"/>
@@ -100,13 +100,13 @@ pub fn Voice() -> impl IntoView {
                             </div>
                         </div>
                     </Show>
-                    
+
                     <div class="transcriptions-list">
                         <div class="section-header">
                             <h3>"Recent Transcriptions"</h3>
                             <span class="count">{transcriptions.len()}" recordings"</span>
                         </div>
-                        
+
                         <Show when=move || transcriptions.get().is_empty() fallback=|| ()>
                             <div class="empty-state">
                                 <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -118,7 +118,7 @@ pub fn Voice() -> impl IntoView {
                                 <p>"Press the record button or use the hotkey to capture your first voice brief"</p>
                             </div>
                         </Show>
-                        
+
                         <ul class="transcriptions">
                             {move || transcriptions.get().into_iter().map(|t| {
                                 view! {
@@ -128,7 +128,7 @@ pub fn Voice() -> impl IntoView {
                         </ul>
                     </div>
                 </div>
-                
+
                 <aside class="voice-sidebar">
                     <div class="card">
                         <h3>"How It Works"</h3>
@@ -140,22 +140,22 @@ pub fn Voice() -> impl IntoView {
                             <li><strong>"Process"</strong> - Weekly review moves to proper layers</li>
                         </ol>
                     </div>
-                    
+
                     <div class="card">
                         <h3>"Tips for Better Results"</h3>
                         <ul class="tips">
                             <li>"Speak at normal pace"</li>
                             <li>"Use a decent microphone"</li>
                             <li>"Minimize background noise"</li>
-                            <li>"Structure: Topic → Details → Action items"</li>
+                            <li>"Structure: Topic - Details - Action items"</li>
                             <li>"Say \"new paragraph\" for formatting"</li>
                         </ul>
                     </div>
-                    
+
                     <div class="card">
                         <h3>"Hotkey Setup"</h3>
                         <p>Default: <kbd>{hotkey.get()}</kbd></p>
-                        <p class="text-sm text-muted">Configure in Settings → General → Hotkeys</p>
+                        <p class="text-sm text-muted">Configure in Settings -> General -> Hotkeys</p>
                     </div>
                 </aside>
             </div>
@@ -175,7 +175,7 @@ struct Transcription {
 #[component]
 fn TranscriptionItem(transcription: Transcription) -> impl IntoView {
     let (expanded, set_expanded) = create_signal(false);
-    
+
     view! {
         <li class="transcription-item">
             <div class="transcription-header" on:click=move |_| set_expanded.set(!expanded.get())>
@@ -188,7 +188,7 @@ fn TranscriptionItem(transcription: Transcription) -> impl IntoView {
                     <path d="M6 9l6 6 6-6"/>
                 </svg>
             </div>
-            
+
             <Show when=expanded fallback=|| ()>
                 <div class="transcription-content">
                     <p>{transcription.text}</p>

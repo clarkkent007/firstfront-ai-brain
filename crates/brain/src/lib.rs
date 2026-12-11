@@ -1,18 +1,18 @@
+use async_trait::async_trait;
+use chrono::Utc;
 use firstfront_core::{
-    VectorStore, VectorRecord, TenantContext, ProviderResult, CoreError,
-    GitProvider, GitRepo, GitFile, GitCommit,
+    CoreError, GitCommit, GitFile, GitProvider, GitRepo, ProviderResult, TenantContext,
+    VectorRecord, VectorStore,
 };
 use firstfront_vector_pgvector::PgVectorProvider;
-use std::sync::Arc;
-use async_trait::async_trait;
+use gix;
+use notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use tokio::sync::RwLock;
-use notify::{RecommendedWatcher, Watcher, RecursiveMode, EventKind};
-use walkdir::WalkDir;
 use uuid::Uuid;
-use chrono::Utc;
-use gix;
+use walkdir::WalkDir;
 
 pub struct BusinessBrain {
     vector_store: Arc<dyn VectorStore>,
@@ -59,7 +59,7 @@ impl BusinessBrain {
     ) -> ProviderResult<Self> {
         // Ensure brain directory structure exists
         Self::ensure_brain_structure(&brain_root).await?;
-        
+
         Ok(Self {
             vector_store,
             git_provider,
@@ -82,10 +82,11 @@ impl BusinessBrain {
         for layer in layers {
             let layer_path = root.join(layer);
             if !layer_path.exists() {
-                tokio::fs::create_dir_all(&layer_path).await
+                tokio::fs::create_dir_all(&layer_path)
+                    .await
                     .map_err(|e| CoreError::Io(e))?;
             }
-            
+
             // Create README for each layer
             let readme_path = layer_path.join("README.md");
             if !readme_path.exists() {
@@ -93,12 +94,15 @@ impl BusinessBrain {
                     "core" => include_str!("../../../brain-template/core/README.md"),
                     "operational" => include_str!("../../../brain-template/operational/README.md"),
                     "sales" => include_str!("../../../brain-template/sales/README.md"),
-                    "communication" => include_str!("../../../brain-template/communication/README.md"),
+                    "communication" => {
+                        include_str!("../../../brain-template/communication/README.md")
+                    }
                     "skills" => include_str!("../../../brain-template/skills/README.md"),
                     "inbox" => include_str!("../../../brain-template/inbox/README.md"),
                     _ => "",
                 };
-                tokio::fs::write(readme_path, content).await
+                tokio::fs::write(readme_path, content)
+                    .await
                     .map_err(|e| CoreError::Io(e))?;
             }
         }
@@ -111,33 +115,38 @@ impl BusinessBrain {
         let brain_root = self.brain_root.clone();
         let pending_changes = self.pending_changes.clone();
 
-        let mut watcher = notify::recommended_watcher(move |res: Result<notify::Event, notify::Error>| {
-            if let Ok(event) = res {
-                if let EventKind::Create(_) | EventKind::Modify(_) | EventKind::Remove(_) = event.kind {
-                    for path in event.paths {
-                        if let Ok(relative) = path.strip_prefix(&brain_root) {
-                            let rel_path = relative.to_string_lossy().to_string();
-                            let change_type = match event.kind {
-                                EventKind::Create(_) => FileChangeType::Created,
-                                EventKind::Modify(_) => FileChangeType::Modified,
-                                EventKind::Remove(_) => FileChangeType::Deleted,
-                                _ => continue,
-                            };
-                            
-                            let change = BrainFileChange {
-                                path: rel_path,
-                                change_type,
-                                timestamp: Utc::now(),
-                            };
-                            
-                            let _ = tx.blocking_send(change);
+        let mut watcher =
+            notify::recommended_watcher(move |res: Result<notify::Event, notify::Error>| {
+                if let Ok(event) = res {
+                    if let EventKind::Create(_) | EventKind::Modify(_) | EventKind::Remove(_) =
+                        event.kind
+                    {
+                        for path in event.paths {
+                            if let Ok(relative) = path.strip_prefix(&brain_root) {
+                                let rel_path = relative.to_string_lossy().to_string();
+                                let change_type = match event.kind {
+                                    EventKind::Create(_) => FileChangeType::Created,
+                                    EventKind::Modify(_) => FileChangeType::Modified,
+                                    EventKind::Remove(_) => FileChangeType::Deleted,
+                                    _ => continue,
+                                };
+
+                                let change = BrainFileChange {
+                                    path: rel_path,
+                                    change_type,
+                                    timestamp: Utc::now(),
+                                };
+
+                                let _ = tx.blocking_send(change);
+                            }
                         }
                     }
                 }
-            }
-        }).map_err(|e| CoreError::Internal(format!("Failed to create watcher: {}", e)))?;
+            })
+            .map_err(|e| CoreError::Internal(format!("Failed to create watcher: {}", e)))?;
 
-        watcher.watch(&self.brain_root, RecursiveMode::Recursive)
+        watcher
+            .watch(&self.brain_root, RecursiveMode::Recursive)
             .map_err(|e| CoreError::Internal(format!("Failed to watch directory: {}", e)))?;
 
         self.file_watcher = Some(watcher);
@@ -146,18 +155,18 @@ impl BusinessBrain {
         let vector_store = self.vector_store.clone();
         let git_provider = self.git_provider.clone();
         let brain_root = self.brain_root.clone();
-        
+
         tokio::spawn(async move {
             while let Some(change) = rx.recv().await {
-                pending_changes.write().await.insert(change.path.clone(), change.clone());
-                
+                pending_changes
+                    .write()
+                    .await
+                    .insert(change.path.clone(), change.clone());
+
                 // Process change
-                if let Err(e) = Self::process_change(
-                    &vector_store,
-                    &git_provider,
-                    &brain_root,
-                    &change,
-                ).await {
+                if let Err(e) =
+                    Self::process_change(&vector_store, &git_provider, &brain_root, &change).await
+                {
                     tracing::error!("Failed to process brain change: {}", e);
                 }
             }
@@ -173,13 +182,14 @@ impl BusinessBrain {
         change: &BrainFileChange,
     ) -> ProviderResult<()> {
         let file_path = brain_root.join(&change.path);
-        
+
         match change.change_type {
             FileChangeType::Created | FileChangeType::Modified => {
                 if file_path.exists() && file_path.extension().map_or(false, |ext| ext == "md") {
-                    let content = tokio::fs::read_to_string(&file_path).await
+                    let content = tokio::fs::read_to_string(&file_path)
+                        .await
                         .map_err(|e| CoreError::Io(e))?;
-                    
+
                     // Create vector record
                     let record = VectorRecord {
                         id: format!("brain:{}", change.path),
@@ -187,19 +197,24 @@ impl BusinessBrain {
                         metadata: {
                             let mut m = HashMap::new();
                             m.insert("path".to_string(), serde_json::json!(change.path));
-                            m.insert("layer".to_string(), serde_json::json!(
-                                change.path.split('/').next().unwrap_or("unknown")
-                            ));
+                            m.insert(
+                                "layer".to_string(),
+                                serde_json::json!(change
+                                    .path
+                                    .split('/')
+                                    .next()
+                                    .unwrap_or("unknown")),
+                            );
                             m
                         },
                         document: Some(content),
                         created_at: Utc::now(),
                     };
-                    
+
                     // Note: We need a tenant context here - in production, this would be per-tenant
                     // For now, we'll skip vector upsert without tenant
                     // vector_store.upsert(vec![record], tenant).await?;
-                    
+
                     // Commit to git
                     // git_provider.commit_and_push(...).await?;
                 }
@@ -209,31 +224,40 @@ impl BusinessBrain {
                 // vector_store.delete(vec![format!("brain:{}", change.path)], tenant).await?;
             }
         }
-        
+
         Ok(())
     }
 
-    pub async fn load_tenant_brain(&self, tenant: &TenantContext) -> ProviderResult<Vec<BrainLayer>> {
+    pub async fn load_tenant_brain(
+        &self,
+        tenant: &TenantContext,
+    ) -> ProviderResult<Vec<BrainLayer>> {
         let mut layers = Vec::new();
-        
+
         let layer_names = ["core", "operational", "sales", "communication", "skills"];
-        
+
         for layer_name in layer_names {
             let layer_path = self.brain_root.join(layer_name);
             let mut files = Vec::new();
-            
+
             for entry in WalkDir::new(&layer_path).into_iter().filter_map(|e| e.ok()) {
-                if entry.file_type().is_file() && entry.path().extension().map_or(false, |ext| ext == "md") {
-                    let content = tokio::fs::read_to_string(entry.path()).await
+                if entry.file_type().is_file()
+                    && entry.path().extension().map_or(false, |ext| ext == "md")
+                {
+                    let content = tokio::fs::read_to_string(entry.path())
+                        .await
                         .map_err(|e| CoreError::Io(e))?;
-                    
-                    let relative_path = entry.path().strip_prefix(&self.brain_root)
+
+                    let relative_path = entry
+                        .path()
+                        .strip_prefix(&self.brain_root)
                         .map_err(|e| CoreError::Internal(e.to_string()))?
-                        .to_string_lossy().to_string();
-                    
+                        .to_string_lossy()
+                        .to_string();
+
                     let metadata = entry.metadata().map_err(|e| CoreError::Io(e))?;
                     let modified = metadata.modified().map_err(|e| CoreError::Io(e))?;
-                    
+
                     files.push(BrainFile {
                         path: relative_path,
                         content,
@@ -242,14 +266,14 @@ impl BusinessBrain {
                     });
                 }
             }
-            
+
             layers.push(BrainLayer {
                 name: layer_name.to_string(),
                 description: self.layer_description(layer_name),
                 files,
             });
         }
-        
+
         Ok(layers)
     }
 
@@ -266,57 +290,82 @@ impl BusinessBrain {
 
     pub async fn build_context_prompt(&self, tenant: &TenantContext) -> ProviderResult<String> {
         let layers = self.load_tenant_brain(tenant).await?;
-        
+
         let mut prompt = String::new();
         prompt.push_str("# BUSINESS BRAIN CONTEXT\n\n");
         prompt.push_str("You are an AI assistant with full access to this business's context. ");
-        prompt.push_str("Read the following sections in order and use this information for all tasks.\n\n");
-        
+        prompt.push_str(
+            "Read the following sections in order and use this information for all tasks.\n\n",
+        );
+
         for layer in layers {
-            prompt.push_str(&format!("## {} ({})\n\n", layer.name.to_uppercase(), layer.description));
-            
+            prompt.push_str(&format!(
+                "## {} ({})\n\n",
+                layer.name.to_uppercase(),
+                layer.description
+            ));
+
             for file in layer.files {
                 prompt.push_str(&format!("### {}\n\n", file.path));
                 prompt.push_str(&file.content);
                 prompt.push_str("\n\n---\n\n");
             }
         }
-        
+
         prompt.push_str("## INSTRUCTIONS\n\n");
         prompt.push_str("1. Always reference the Business Brain context when answering.\n");
         prompt.push_str("2. If you need clarification, ask specific questions.\n");
-        prompt.push_str("3. On correction, propose a concise write-back to the relevant brain file.\n");
+        prompt.push_str(
+            "3. On correction, propose a concise write-back to the relevant brain file.\n",
+        );
         prompt.push_str("4. Use the SOPs in operational/ for any process execution.\n");
         prompt.push_str("5. Match the voice/tone defined in communication/.\n\n");
-        
+
         Ok(prompt)
     }
 
-    pub async fn add_voice_brief(&self, tenant: &TenantContext, content: String) -> ProviderResult<String> {
+    pub async fn add_voice_brief(
+        &self,
+        tenant: &TenantContext,
+        content: String,
+    ) -> ProviderResult<String> {
         let timestamp = Utc::now().format("%Y-%m-%d_%H-%M").to_string();
         let filename = format!("inbox/{}.md", timestamp);
         let file_path = self.brain_root.join(&filename);
-        
+
         let brief_content = format!(
             "# Voice Brief - {}\n\nTenant: {}\nTimestamp: {}\n\n---\n\n{}",
-            timestamp, tenant.tenant_name, Utc::now().to_rfc3339(), content
+            timestamp,
+            tenant.tenant_name,
+            Utc::now().to_rfc3339(),
+            content
         );
-        
-        tokio::fs::write(&file_path, brief_content).await
+
+        tokio::fs::write(&file_path, brief_content)
+            .await
             .map_err(|e| CoreError::Io(e))?;
-        
+
         Ok(filename)
     }
 
-    pub async fn propose_correction(&self, tenant: &TenantContext, file_path: &str, old_content: &str, new_content: &str) -> ProviderResult<CorrectionProposal> {
+    pub async fn propose_correction(
+        &self,
+        tenant: &TenantContext,
+        file_path: &str,
+        old_content: &str,
+        new_content: &str,
+    ) -> ProviderResult<CorrectionProposal> {
         let full_path = self.brain_root.join(file_path);
-        let current_content = tokio::fs::read_to_string(&full_path).await
+        let current_content = tokio::fs::read_to_string(&full_path)
+            .await
             .map_err(|e| CoreError::Io(e))?;
-        
+
         if current_content != old_content {
-            return Err(CoreError::Internal("Content mismatch - file may have been modified by another process".into()));
+            return Err(CoreError::Internal(
+                "Content mismatch - file may have been modified by another process".into(),
+            ));
         }
-        
+
         Ok(CorrectionProposal {
             file_path: file_path.to_string(),
             old_content: old_content.to_string(),
@@ -328,19 +377,20 @@ impl BusinessBrain {
 
     pub async fn apply_correction(&self, proposal: CorrectionProposal) -> ProviderResult<()> {
         let full_path = self.brain_root.join(&proposal.file_path);
-        tokio::fs::write(&full_path, &proposal.new_content).await
+        tokio::fs::write(&full_path, &proposal.new_content)
+            .await
             .map_err(|e| CoreError::Io(e))?;
-        
+
         // File watcher will pick up the change and process it
         Ok(())
     }
 
     fn generate_diff(&self, old: &str, new: &str) -> String {
-        use similar::{TextDiff, Algorithm};
+        use similar::{Algorithm, TextDiff};
         let diff = TextDiff::configure()
             .algorithm(Algorithm::Myers)
             .build(old, new);
-        
+
         let mut output = String::new();
         for change in diff.iter_all_changes() {
             let sign = match change.tag() {
@@ -366,19 +416,22 @@ pub struct CorrectionProposal {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use firstfront_vector_pgvector::PgVectorProvider;
-    use firstfront_git_gitea::GiteaProvider;
     use firstfront_core::TenantContext;
+    use firstfront_git_gitea::GiteaProvider;
+    use firstfront_vector_pgvector::PgVectorProvider;
 
     #[tokio::test]
     #[ignore]
     async fn test_brain_load() {
         let vector_store = Arc::new(PgVectorProvider::new(&Default::default()).await.unwrap());
         let git_provider = Arc::new(GiteaProvider::new(&Default::default()).await.unwrap());
-        
-        let brain = BusinessBrain::new(vector_store, git_provider, PathBuf::from("/tmp/test-brain")).await.unwrap();
+
+        let brain =
+            BusinessBrain::new(vector_store, git_provider, PathBuf::from("/tmp/test-brain"))
+                .await
+                .unwrap();
         let tenant = TenantContext::new("test".to_string(), "Test".to_string(), "pro".to_string());
-        
+
         let layers = brain.load_tenant_brain(&tenant).await.unwrap();
         assert_eq!(layers.len(), 5);
     }

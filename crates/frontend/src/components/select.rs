@@ -11,7 +11,7 @@ pub fn Select(
 ) -> impl IntoView {
     let disabled = disabled.unwrap_or(false);
     let class = format!("select {}", class.unwrap_or_default());
-    
+
     view! {
         <select
             class=class

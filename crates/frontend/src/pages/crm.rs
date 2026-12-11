@@ -1,32 +1,149 @@
+use crate::components::{
+    badge::*, button::*, card::*, data_table::*, input::*, modal::*, select::*,
+};
 use leptos::*;
 use leptos_router::*;
-use crate::components::{card::*, button::*, input::*, badge::*, modal::*, data_table::*, select::*};
 
 #[component]
 pub fn CRM() -> impl IntoView {
     let (active_tab, set_active_tab) = create_signal("contacts".to_string());
     let (contacts, set_contacts) = create_signal(vec![
-        Contact { id: "1", name: "Sarah Chen", email: "sarah@acmecorp.com", company: "Acme Corp", title: "VP Engineering", status: "qualified", value: 50000, last_activity: "2 hours ago" },
-        Contact { id: "2", name: "Marcus Johnson", email: "marcus@techstart.io", company: "TechStart", title: "CTO", status: "proposal", value: 75000, last_activity: "1 day ago" },
-        Contact { id: "3", name: "Emily Rodriguez", email: "emily@growthlabs.com", company: "GrowthLabs", title: "Founder", status: "lead", value: 25000, last_activity: "3 days ago" },
-        Contact { id: "4", name: "David Park", email: "david@scaleup.xyz", company: "ScaleUp", title: "Head of Sales", status: "negotiation", value: 120000, last_activity: "5 hours ago" },
-        Contact { id: "5", name: "Lisa Wang", email: "lisa@dataflow.ai", company: "DataFlow", title: "CEO", status: "qualified", value: 90000, last_activity: "1 week ago" },
+        Contact {
+            id: "1",
+            name: "Sarah Chen",
+            email: "sarah@acmecorp.com",
+            company: "Acme Corp",
+            title: "VP Engineering",
+            status: "qualified",
+            value: 50000,
+            last_activity: "2 hours ago",
+        },
+        Contact {
+            id: "2",
+            name: "Marcus Johnson",
+            email: "marcus@techstart.io",
+            company: "TechStart",
+            title: "CTO",
+            status: "proposal",
+            value: 75000,
+            last_activity: "1 day ago",
+        },
+        Contact {
+            id: "3",
+            name: "Emily Rodriguez",
+            email: "emily@growthlabs.com",
+            company: "GrowthLabs",
+            title: "Founder",
+            status: "lead",
+            value: 25000,
+            last_activity: "3 days ago",
+        },
+        Contact {
+            id: "4",
+            name: "David Park",
+            email: "david@scaleup.xyz",
+            company: "ScaleUp",
+            title: "Head of Sales",
+            status: "negotiation",
+            value: 120000,
+            last_activity: "5 hours ago",
+        },
+        Contact {
+            id: "5",
+            name: "Lisa Wang",
+            email: "lisa@dataflow.ai",
+            company: "DataFlow",
+            title: "CEO",
+            status: "qualified",
+            value: 90000,
+            last_activity: "1 week ago",
+        },
     ]);
-    
+
     let (deals, set_deals) = create_signal(vec![
-        Deal { id: "1", name: "Acme Corp - Enterprise", contact: "Sarah Chen", stage: "negotiation", value: 50000, probability: 75, close_date: "2026-12-20" },
-        Deal { id: "2", name: "TechStart - Pro Plan", contact: "Marcus Johnson", stage: "proposal", value: 75000, probability: 50, close_date: "2026-12-25" },
-        Deal { id: "3", name: "GrowthLabs - Starter", contact: "Emily Rodriguez", stage: "qualified", value: 25000, probability: 25, close_date: "2026-12-30" },
-        Deal { id: "4", name: "ScaleUp - Enterprise", contact: "David Park", stage: "negotiation", value: 120000, probability: 80, close_date: "2026-12-15" },
-        Deal { id: "5", name: "DataFlow - Team", contact: "Lisa Wang", stage: "qualified", value: 90000, probability: 60, close_date: "2026-01-05" },
+        Deal {
+            id: "1",
+            name: "Acme Corp - Enterprise",
+            contact: "Sarah Chen",
+            stage: "negotiation",
+            value: 50000,
+            probability: 75,
+            close_date: "2026-12-20",
+        },
+        Deal {
+            id: "2",
+            name: "TechStart - Pro Plan",
+            contact: "Marcus Johnson",
+            stage: "proposal",
+            value: 75000,
+            probability: 50,
+            close_date: "2026-12-25",
+        },
+        Deal {
+            id: "3",
+            name: "GrowthLabs - Starter",
+            contact: "Emily Rodriguez",
+            stage: "qualified",
+            value: 25000,
+            probability: 25,
+            close_date: "2026-12-30",
+        },
+        Deal {
+            id: "4",
+            name: "ScaleUp - Enterprise",
+            contact: "David Park",
+            stage: "negotiation",
+            value: 120000,
+            probability: 80,
+            close_date: "2026-12-15",
+        },
+        Deal {
+            id: "5",
+            name: "DataFlow - Team",
+            contact: "Lisa Wang",
+            stage: "qualified",
+            value: 90000,
+            probability: 60,
+            close_date: "2026-01-05",
+        },
     ]);
-    
+
     let (activities, set_activities) = create_signal(vec![
-        Activity { id: "1", type_: "email", subject: "Sent proposal", contact: "Marcus Johnson", time: "2 hours ago" },
-        Activity { id: "2", type_: "call", subject: "Discovery call", contact: "Emily Rodriguez", time: "4 hours ago" },
-        Activity { id: "3", type_: "meeting", subject: "Demo scheduled", contact: "David Park", time: "1 day ago" },
-        Activity { id: "4", type_: "email", subject: "Follow up", contact: "Sarah Chen", time: "2 days ago" },
-        Activity { id: "5", type_: "note", subject: "Added to nurture", contact: "Lisa Wang", time: "3 days ago" },
+        Activity {
+            id: "1",
+            type_: "email",
+            subject: "Sent proposal",
+            contact: "Marcus Johnson",
+            time: "2 hours ago",
+        },
+        Activity {
+            id: "2",
+            type_: "call",
+            subject: "Discovery call",
+            contact: "Emily Rodriguez",
+            time: "4 hours ago",
+        },
+        Activity {
+            id: "3",
+            type_: "meeting",
+            subject: "Demo scheduled",
+            contact: "David Park",
+            time: "1 day ago",
+        },
+        Activity {
+            id: "4",
+            type_: "email",
+            subject: "Follow up",
+            contact: "Sarah Chen",
+            time: "2 days ago",
+        },
+        Activity {
+            id: "5",
+            type_: "note",
+            subject: "Added to nurture",
+            contact: "Lisa Wang",
+            time: "3 days ago",
+        },
     ]);
 
     view! {
@@ -51,14 +168,14 @@ pub fn CRM() -> impl IntoView {
                     </A>
                 </div>
             </div>
-            
+
             <div class="tabs" role="tablist">
                 <button role="tab" class=move || format!("{}", if active_tab.get() == "contacts" { "active" } else { "" }) on:click=move |_| set_active_tab.set("contacts".to_string())>"Contacts"</button>
                 <button role="tab" class=move || format!("{}", if active_tab.get() == "deals" { "active" } else { "" }) on:click=move |_| set_active_tab.set("deals".to_string())>"Deals"</button>
                 <button role="tab" class=move || format!("{}", if active_tab.get() == "activities" { "active" } else { "" }) on:click=move |_| set_active_tab.set("activities".to_string())>"Activities"</button>
                 <button role="tab" class=move || format!("{}", if active_tab.get() == "pipeline" { "active" } else { "" }) on:click=move |_| set_active_tab.set("pipeline".to_string())>"Pipeline"</button>
             </div>
-            
+
             <Show when=move || active_tab.get() == "contacts" fallback=|| ()>
                 <DataTable
                     columns=vec![
@@ -89,7 +206,7 @@ pub fn CRM() -> impl IntoView {
                     on_row_click=|_| {}
                 />
             </Show>
-            
+
             <Show when=move || active_tab.get() == "deals" fallback=|| ()>
                 <DataTable
                     columns=vec![
@@ -118,7 +235,7 @@ pub fn CRM() -> impl IntoView {
                     on_row_click=|_| {}
                 />
             </Show>
-            
+
             <Show when=move || active_tab.get() == "activities" fallback=|| ()>
                 <DataTable
                     columns=vec![
@@ -143,7 +260,7 @@ pub fn CRM() -> impl IntoView {
                     on_row_click=|_| {}
                 />
             </Show>
-            
+
             <Show when=move || active_tab.get() == "pipeline" fallback=|| ()>
                 <div class="pipeline-view">
                     <PipelineColumn stage="prospecting" title="Prospecting" count=12 color="#6b7280">
@@ -202,7 +319,13 @@ struct Activity {
 }
 
 #[component]
-fn PipelineColumn(stage: &'static str, title: &'static str, count: i32, color: &'static str, children: Children) -> impl IntoView {
+fn PipelineColumn(
+    stage: &'static str,
+    title: &'static str,
+    count: i32,
+    color: &'static str,
+    children: Children,
+) -> impl IntoView {
     view! {
         <div class="pipeline-column" style=format!("--column-color: {}", color)>
             <div class="pipeline-header">

@@ -1,11 +1,8 @@
-use firstfront_core::{
-    Database, Transaction, ProviderResult, CoreError,
-    TenantContext,
-};
-use sqlx::{PgPool, Postgres, Transaction as SqlxTransaction, Row};
-use std::sync::Arc;
-use async_trait::async_trait;
 use crate::config::PostgresConfig;
+use async_trait::async_trait;
+use firstfront_core::{CoreError, Database, ProviderResult, TenantContext, Transaction};
+use sqlx::{PgPool, Postgres, Row, Transaction as SqlxTransaction};
+use std::sync::Arc;
 
 pub struct PostgresProvider {
     pool: Option<PgPool>,
@@ -24,7 +21,8 @@ impl PostgresProvider {
             config.ssl_mode.as_deref().unwrap_or("prefer")
         );
 
-        let pool = PgPool::connect(&database_url).await
+        let pool = PgPool::connect(&database_url)
+            .await
             .map_err(|e| CoreError::Database(e))?;
 
         if let Some(max_conn) = config.max_connections {
@@ -60,7 +58,9 @@ impl Database for PostgresProvider {
 
     async fn health_check(&self) -> ProviderResult<bool> {
         if let Some(pool) = &self.pool {
-            sqlx::query("SELECT 1").execute(pool).await
+            sqlx::query("SELECT 1")
+                .execute(pool)
+                .await
                 .map(|_| true)
                 .map_err(|e| CoreError::Database(e))
         } else {
@@ -69,8 +69,13 @@ impl Database for PostgresProvider {
     }
 
     async fn execute(&self, query: &str) -> ProviderResult<u64> {
-        let pool = self.pool.as_ref().ok_or(CoreError::Internal("Pool not initialized".into()))?;
-        let result = sqlx::query(query).execute(pool).await
+        let pool = self
+            .pool
+            .as_ref()
+            .ok_or(CoreError::Internal("Pool not initialized".into()))?;
+        let result = sqlx::query(query)
+            .execute(pool)
+            .await
             .map_err(|e| CoreError::Database(e))?;
         Ok(result.rows_affected())
     }
@@ -79,8 +84,13 @@ impl Database for PostgresProvider {
         &self,
         query: &str,
     ) -> ProviderResult<Option<T>> {
-        let pool = self.pool.as_ref().ok_or(CoreError::Internal("Pool not initialized".into()))?;
-        let row = sqlx::query_as::<_, T>(query).fetch_optional(pool).await
+        let pool = self
+            .pool
+            .as_ref()
+            .ok_or(CoreError::Internal("Pool not initialized".into()))?;
+        let row = sqlx::query_as::<_, T>(query)
+            .fetch_optional(pool)
+            .await
             .map_err(|e| CoreError::Database(e))?;
         Ok(row)
     }
@@ -89,14 +99,22 @@ impl Database for PostgresProvider {
         &self,
         query: &str,
     ) -> ProviderResult<Vec<T>> {
-        let pool = self.pool.as_ref().ok_or(CoreError::Internal("Pool not initialized".into()))?;
-        let rows = sqlx::query_as::<_, T>(query).fetch_all(pool).await
+        let pool = self
+            .pool
+            .as_ref()
+            .ok_or(CoreError::Internal("Pool not initialized".into()))?;
+        let rows = sqlx::query_as::<_, T>(query)
+            .fetch_all(pool)
+            .await
             .map_err(|e| CoreError::Database(e))?;
         Ok(rows)
     }
 
     async fn begin_transaction(&self) -> ProviderResult<Box<dyn Transaction>> {
-        let pool = self.pool.as_ref().ok_or(CoreError::Internal("Pool not initialized".into()))?;
+        let pool = self
+            .pool
+            .as_ref()
+            .ok_or(CoreError::Internal("Pool not initialized".into()))?;
         let tx = pool.begin().await.map_err(|e| CoreError::Database(e))?;
         Ok(Box::new(PostgresTransaction { tx: Some(tx) }))
     }
@@ -113,8 +131,13 @@ pub struct PostgresTransaction {
 #[async_trait]
 impl Transaction for PostgresTransaction {
     async fn execute(&mut self, query: &str) -> ProviderResult<u64> {
-        let tx = self.tx.as_mut().ok_or(CoreError::Internal("Transaction not started".into()))?;
-        let result = sqlx::query(query).execute(&mut **tx).await
+        let tx = self
+            .tx
+            .as_mut()
+            .ok_or(CoreError::Internal("Transaction not started".into()))?;
+        let result = sqlx::query(query)
+            .execute(&mut **tx)
+            .await
             .map_err(|e| CoreError::Database(e))?;
         Ok(result.rows_affected())
     }
@@ -123,8 +146,13 @@ impl Transaction for PostgresTransaction {
         &mut self,
         query: &str,
     ) -> ProviderResult<Option<T>> {
-        let tx = self.tx.as_mut().ok_or(CoreError::Internal("Transaction not started".into()))?;
-        let row = sqlx::query_as::<_, T>(query).fetch_optional(&mut **tx).await
+        let tx = self
+            .tx
+            .as_mut()
+            .ok_or(CoreError::Internal("Transaction not started".into()))?;
+        let row = sqlx::query_as::<_, T>(query)
+            .fetch_optional(&mut **tx)
+            .await
             .map_err(|e| CoreError::Database(e))?;
         Ok(row)
     }
@@ -133,8 +161,13 @@ impl Transaction for PostgresTransaction {
         &mut self,
         query: &str,
     ) -> ProviderResult<Vec<T>> {
-        let tx = self.tx.as_mut().ok_or(CoreError::Internal("Transaction not started".into()))?;
-        let rows = sqlx::query_as::<_, T>(query).fetch_all(&mut **tx).await
+        let tx = self
+            .tx
+            .as_mut()
+            .ok_or(CoreError::Internal("Transaction not started".into()))?;
+        let rows = sqlx::query_as::<_, T>(query)
+            .fetch_all(&mut **tx)
+            .await
             .map_err(|e| CoreError::Database(e))?;
         Ok(rows)
     }
@@ -169,12 +202,19 @@ pub mod migrations {
         if !migration_dir.exists() {
             std::fs::create_dir_all(migration_dir)?;
         }
-        
+
         let timestamp = chrono::Utc::now().format("%Y%m%d%H%M%S");
         let filename = format!("{}_{}.sql", timestamp, name.replace(' ', "_"));
         let filepath = migration_dir.join(filename);
-        
-        std::fs::write(filepath, format!("-- Migration: {}\n-- Created: {}\n\n", name, chrono::Utc::now()))?;
+
+        std::fs::write(
+            filepath,
+            format!(
+                "-- Migration: {}\n-- Created: {}\n\n",
+                name,
+                chrono::Utc::now()
+            ),
+        )?;
         Ok(())
     }
 }

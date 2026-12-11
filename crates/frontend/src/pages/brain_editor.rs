@@ -1,6 +1,6 @@
+use crate::components::{button::*, card::*, input::*, modal::*, toast::*};
 use leptos::*;
 use leptos_router::*;
-use crate::components::{card::*, button::*, input::*, modal::*, toast::*};
 
 #[component]
 pub fn BrainEditor() -> impl IntoView {
@@ -13,12 +13,20 @@ pub fn BrainEditor() -> impl IntoView {
     let (show_new_file, set_show_new_file) = create_signal(false);
     let (new_file_name, set_new_file_name) = create_signal(String::new());
     let (new_file_layer, set_new_file_layer) = create_signal("core".to_string());
-    
+
     let layers = vec![
         ("core", "Core", "Mission, values, strategy, ICP, offers"),
-        ("operational", "Operational", "SOPs, tool stack, workflows, KPIs"),
+        (
+            "operational",
+            "Operational",
+            "SOPs, tool stack, workflows, KPIs",
+        ),
         ("sales", "Sales", "Pipeline, scripts, objections, sequences"),
-        ("communication", "Communication", "Voice/tone, channel SOPs, templates"),
+        (
+            "communication",
+            "Communication",
+            "Voice/tone, channel SOPs, templates",
+        ),
         ("skills", "Skills", "Prompt templates, agent configs"),
         ("inbox", "Inbox", "Voice briefs, raw inputs"),
     ];
@@ -28,14 +36,29 @@ pub fn BrainEditor() -> impl IntoView {
         async move {
             // In real app, call API
             let mock_files = vec![
-                BrainFile { path: format!("{}/mission.md", layer), name: "mission.md".to_string(), size: 1024, modified: "2026-12-10".to_string() },
-                BrainFile { path: format!("{}/values.md", layer), name: "values.md".to_string(), size: 512, modified: "2026-12-09".to_string() },
-                BrainFile { path: format!("{}/ideal-client.md", layer), name: "ideal-client.md".to_string(), size: 2048, modified: "2026-12-08".to_string() },
+                BrainFile {
+                    path: format!("{}/mission.md", layer),
+                    name: "mission.md".to_string(),
+                    size: 1024,
+                    modified: "2026-12-10".to_string(),
+                },
+                BrainFile {
+                    path: format!("{}/values.md", layer),
+                    name: "values.md".to_string(),
+                    size: 512,
+                    modified: "2026-12-09".to_string(),
+                },
+                BrainFile {
+                    path: format!("{}/ideal-client.md", layer),
+                    name: "ideal-client.md".to_string(),
+                    size: 2048,
+                    modified: "2026-12-08".to_string(),
+                },
             ];
             set_files.set(mock_files);
         }
     });
-    
+
     let save_file = create_action(move |_| {
         async move {
             set_saving.set(true);
@@ -80,7 +103,7 @@ pub fn BrainEditor() -> impl IntoView {
                     </button>
                 </div>
             </div>
-            
+
             <div class="brain-editor-layout">
                 <aside class="brain-sidebar">
                     <div class="layer-tabs">
@@ -102,7 +125,7 @@ pub fn BrainEditor() -> impl IntoView {
                             }
                         }).collect::<Vec<_>>()}
                     </div>
-                    
+
                     <div class="file-search">
                         <input
                             type="text"
@@ -111,16 +134,16 @@ pub fn BrainEditor() -> impl IntoView {
                             on:input=move |ev| set_search.set(event_target_value(&ev))
                         />
                     </div>
-                    
+
                     <div class="file-tree">
-                        <FileTree 
-                            files=files 
-                            selected=selected_file 
+                        <FileTree
+                            files=files
+                            selected=selected_file
                             on_select=set_selected_file
                             search=search
                         />
                     </div>
-                    
+
                     <div class="sidebar-actions">
                         <button class="btn btn-ghost" on:click=move |_| set_show_new_file.set(true)>
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -130,7 +153,7 @@ pub fn BrainEditor() -> impl IntoView {
                         </button>
                     </div>
                 </aside>
-                
+
                 <div class="brain-editor-main">
                     <Show when=move || selected_file.get().is_some() fallback=|| view! {
                         <div class="editor-empty">
@@ -154,7 +177,7 @@ pub fn BrainEditor() -> impl IntoView {
                             />
                             <span class="editor-status">"Markdown"</span>
                         </div>
-                        
+
                         <textarea
                             class="editor-textarea"
                             value=content
@@ -162,7 +185,7 @@ pub fn BrainEditor() -> impl IntoView {
                             placeholder="Start writing markdown..."
                             spellcheck="true"
                         />
-                        
+
                         <div class="editor-footer">
                             <span class="editor-info">
                                 {move || format!("{} characters, {} lines", content.get().len(), content.get().lines().count())}
@@ -203,11 +226,13 @@ fn FileTree(
 ) -> impl IntoView {
     let filtered_files = move || {
         let search = search.get().to_lowercase();
-        files.get().into_iter()
+        files
+            .get()
+            .into_iter()
             .filter(|f| search.is_empty() || f.name.to_lowercase().contains(&search))
             .collect::<Vec<_>>()
     };
-    
+
     view! {
         <ul class="file-tree">
             {move || filtered_files().into_iter().map(|file| {

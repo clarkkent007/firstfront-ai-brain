@@ -1,14 +1,17 @@
-use firstfront_core::{
-    LLMProvider, ChatRequest, ChatMessage, MessageRole, Tool, ToolChoice, FunctionDefinition,
-    ChatResponse, ChatChoice, Usage, StreamChatResponse, ChatResponseChunk, ChatChoiceChunk, ChatMessageDelta,
-    ModelInfo, ProviderResult, CoreError, TenantContext,
-};
-use ollama_rs::{Ollama, generation::chat::{ChatMessage as OllamaChatMessage, request::ChatMessageRequest}};
-use std::sync::Arc;
-use async_trait::async_trait;
-use futures::{Stream, StreamExt};
-use std::pin::Pin;
 use crate::config::OllamaConfig;
+use async_trait::async_trait;
+use firstfront_core::{
+    ChatChoice, ChatChoiceChunk, ChatMessage, ChatMessageDelta, ChatRequest, ChatResponse,
+    ChatResponseChunk, CoreError, FunctionDefinition, LLMProvider, MessageRole, ModelInfo,
+    ProviderResult, StreamChatResponse, TenantContext, Tool, ToolChoice, Usage,
+};
+use futures::{Stream, StreamExt};
+use ollama_rs::{
+    generation::chat::{request::ChatMessageRequest, ChatMessage as OllamaChatMessage},
+    Ollama,
+};
+use std::pin::Pin;
+use std::sync::Arc;
 
 pub struct OllamaProvider {
     client: Ollama,
@@ -18,9 +21,11 @@ pub struct OllamaProvider {
 impl OllamaProvider {
     pub async fn new(config: &OllamaConfig) -> ProviderResult<Self> {
         let client = Ollama::new(config.base_url.clone(), 11434);
-        
+
         // Verify connection by listing models
-        let _ = client.list_local_models().await
+        let _ = client
+            .list_local_models()
+            .await
             .map_err(|e| CoreError::LLM(format!("Failed to connect to Ollama: {}", e)))?;
 
         Ok(Self {
@@ -30,37 +35,51 @@ impl OllamaProvider {
     }
 
     fn convert_messages(&self, messages: &[ChatMessage]) -> Vec<OllamaChatMessage> {
-        messages.iter().map(|m| {
-            let role = match m.role {
-                MessageRole::System => ollama_rs::generation::chat::MessageRole::System,
-                MessageRole::User => ollama_rs::generation::chat::MessageRole::User,
-                MessageRole::Assistant => ollama_rs::generation::chat::MessageRole::Assistant,
-                MessageRole::Tool => ollama_rs::generation::chat::MessageRole::Tool,
-            };
-            OllamaChatMessage::new(role, m.content.clone())
-        }).collect()
+        messages
+            .iter()
+            .map(|m| {
+                let role = match m.role {
+                    MessageRole::System => ollama_rs::generation::chat::MessageRole::System,
+                    MessageRole::User => ollama_rs::generation::chat::MessageRole::User,
+                    MessageRole::Assistant => ollama_rs::generation::chat::MessageRole::Assistant,
+                    MessageRole::Tool => ollama_rs::generation::chat::MessageRole::Tool,
+                };
+                OllamaChatMessage::new(role, m.content.clone())
+            })
+            .collect()
     }
 
-    fn convert_tools(&self, tools: &Option<Vec<Tool>>) -> Option<Vec<ollama_rs::generation::tools::Tool>> {
-        tools.as_ref().map(|t| t.iter().map(|tool| {
-            ollama_rs::generation::tools::Tool::function(
-                tool.function.name.clone(),
-                tool.function.description.clone(),
-                tool.function.parameters.clone(),
-            )
-        }).collect())
+    fn convert_tools(
+        &self,
+        tools: &Option<Vec<Tool>>,
+    ) -> Option<Vec<ollama_rs::generation::tools::Tool>> {
+        tools.as_ref().map(|t| {
+            t.iter()
+                .map(|tool| {
+                    ollama_rs::generation::tools::Tool::function(
+                        tool.function.name.clone(),
+                        tool.function.description.clone(),
+                        tool.function.parameters.clone(),
+                    )
+                })
+                .collect()
+        })
     }
 }
 
 #[async_trait]
 impl LLMProvider for OllamaProvider {
-    async fn chat(&self, request: ChatRequest, _tenant: &TenantContext) -> ProviderResult<ChatResponse> {
+    async fn chat(
+        &self,
+        request: ChatRequest,
+        _tenant: &TenantContext,
+    ) -> ProviderResult<ChatResponse> {
         let model = request.model.as_deref().unwrap_or(&self.config.model);
         let messages = self.convert_messages(&request.messages);
         let tools = self.convert_tools(&request.tools);
 
         let mut chat_request = ChatMessageRequest::new(model.to_string(), messages);
-        
+
         if let Some(temp) = request.temperature {
             chat_request = chat_request.temperature(temp);
         }
@@ -74,7 +93,10 @@ impl LLMProvider for OllamaProvider {
             chat_request = chat_request.tools(tools);
         }
 
-        let response = self.client.send_chat_messages(chat_request).await
+        let response = self
+            .client
+            .send_chat_messages(chat_request)
+            .await
             .map_err(|e| CoreError::LLM(format!("Ollama chat error: {}", e)))?;
 
         let usage = response.usage.map(|u| Usage {
@@ -102,13 +124,17 @@ impl LLMProvider for OllamaProvider {
         })
     }
 
-    async fn stream_chat(&self, request: ChatRequest, _tenant: &TenantContext) -> ProviderResult<Box<dyn StreamChatResponse>> {
+    async fn stream_chat(
+        &self,
+        request: ChatRequest,
+        _tenant: &TenantContext,
+    ) -> ProviderResult<Box<dyn StreamChatResponse>> {
         let model = request.model.as_deref().unwrap_or(&self.config.model);
         let messages = self.convert_messages(&request.messages);
         let tools = self.convert_tools(&request.tools);
 
         let mut chat_request = ChatMessageRequest::new(model.to_string(), messages);
-        
+
         if let Some(temp) = request.temperature {
             chat_request = chat_request.temperature(temp);
         }
@@ -122,7 +148,10 @@ impl LLMProvider for OllamaProvider {
             chat_request = chat_request.tools(tools);
         }
 
-        let stream = self.client.send_chat_messages_stream(chat_request).await
+        let stream = self
+            .client
+            .send_chat_messages_stream(chat_request)
+            .await
             .map_err(|e| CoreError::LLM(format!("Ollama stream error: {}", e)))?;
 
         let stream = OllamaStreamWrapper {
@@ -134,12 +163,19 @@ impl LLMProvider for OllamaProvider {
         Ok(Box::new(stream))
     }
 
-    async fn embed(&self, texts: Vec<String>, _tenant: &TenantContext) -> ProviderResult<Vec<Vec<f32>>> {
+    async fn embed(
+        &self,
+        texts: Vec<String>,
+        _tenant: &TenantContext,
+    ) -> ProviderResult<Vec<Vec<f32>>> {
         let model = self.config.model.clone();
         let mut embeddings = Vec::new();
 
         for text in texts {
-            let embedding = self.client.get_embeddings(model.clone(), text).await
+            let embedding = self
+                .client
+                .get_embeddings(model.clone(), text)
+                .await
                 .map_err(|e| CoreError::LLM(format!("Ollama embedding error: {}", e)))?;
             embeddings.push(embedding);
         }
@@ -148,16 +184,22 @@ impl LLMProvider for OllamaProvider {
     }
 
     async fn list_models(&self) -> ProviderResult<Vec<ModelInfo>> {
-        let models = self.client.list_local_models().await
+        let models = self
+            .client
+            .list_local_models()
+            .await
             .map_err(|e| CoreError::LLM(format!("Failed to list models: {}", e)))?;
 
-        Ok(models.into_iter().map(|m| ModelInfo {
-            id: m.name.clone(),
-            name: m.name,
-            owned_by: "ollama".to_string(),
-            context_window: self.config.num_ctx.unwrap_or(4096) as usize,
-            capabilities: vec!["chat".to_string(), "embeddings".to_string()],
-        }).collect())
+        Ok(models
+            .into_iter()
+            .map(|m| ModelInfo {
+                id: m.name.clone(),
+                name: m.name,
+                owned_by: "ollama".to_string(),
+                context_window: self.config.num_ctx.unwrap_or(4096) as usize,
+                capabilities: vec!["chat".to_string(), "embeddings".to_string()],
+            })
+            .collect())
     }
 
     fn provider_name(&self) -> &'static str {
@@ -170,7 +212,16 @@ impl LLMProvider for OllamaProvider {
 }
 
 struct OllamaStreamWrapper {
-    stream: Pin<Box<dyn Stream<Item = Result<ollama_rs::generation::chat::ChatMessageResponse, ollama_rs::error::OllamaError>> + Send>>,
+    stream: Pin<
+        Box<
+            dyn Stream<
+                    Item = Result<
+                        ollama_rs::generation::chat::ChatMessageResponse,
+                        ollama_rs::error::OllamaError,
+                    >,
+                > + Send,
+        >,
+    >,
     model: String,
     buffer: String,
 }
@@ -185,7 +236,7 @@ impl StreamChatResponse for OllamaStreamWrapper {
             match result {
                 Ok(response) => {
                     self.buffer.push_str(&response.message.content);
-                    
+
                     let chunk = ChatResponseChunk {
                         id: Uuid::new_v4().to_string(),
                         model: self.model.clone(),
@@ -196,7 +247,9 @@ impl StreamChatResponse for OllamaStreamWrapper {
                                 content: Some(response.message.content),
                                 tool_calls: None,
                             },
-                            finish_reason: response.done.then(|| response.done_reason.unwrap_or_else(|| "stop".to_string())),
+                            finish_reason: response.done.then(|| {
+                                response.done_reason.unwrap_or_else(|| "stop".to_string())
+                            }),
                         }],
                         usage: response.usage.map(|u| Usage {
                             prompt_tokens: u.prompt_eval_count as u32,
@@ -204,7 +257,7 @@ impl StreamChatResponse for OllamaStreamWrapper {
                             total_tokens: (u.prompt_eval_count + u.eval_count) as u32,
                         }),
                     };
-                    
+
                     if response.done {
                         return Ok(Some(chunk));
                     }
@@ -239,7 +292,7 @@ mod tests {
         };
 
         let provider = OllamaProvider::new(&config).await.unwrap();
-        
+
         let request = ChatRequest {
             messages: vec![ChatMessage {
                 role: MessageRole::User,
@@ -261,7 +314,13 @@ mod tests {
             metadata: None,
         };
 
-        let response = provider.chat(request, &TenantContext::new("test".to_string(), "Test".to_string(), "pro".to_string())).await.unwrap();
+        let response = provider
+            .chat(
+                request,
+                &TenantContext::new("test".to_string(), "Test".to_string(), "pro".to_string()),
+            )
+            .await
+            .unwrap();
         assert!(!response.choices.is_empty());
     }
 }

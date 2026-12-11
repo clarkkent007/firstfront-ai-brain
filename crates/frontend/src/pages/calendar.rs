@@ -1,19 +1,54 @@
+use crate::components::{button::*, card::*, input::*, modal::*};
 use leptos::*;
 use leptos_router::*;
-use crate::components::{card::*, button::*, modal::*, input::*};
 
 #[component]
 pub fn Calendar() -> impl IntoView {
     let (current_date, set_current_date) = create_signal(chrono::Local::now().date_naive());
     let (view_mode, set_view_mode) = create_signal("week".to_string());
     let (events, set_events) = create_signal(vec![
-        CalendarEvent { id: "1", title: "Demo with Acme Corp", start: "2026-12-11T10:00:00".to_string(), end: "2026-12-11T11:00:00".to_string(), color: "#3b82f6", calendar: "Work" },
-        CalendarEvent { id: "2", title: "Weekly Team Sync", start: "2026-12-11T09:00:00".to_string(), end: "2026-12-11T09:30:00".to_string(), color: "#10b981", calendar: "Work" },
-        CalendarEvent { id: "3", title: "Lunch with Sarah", start: "2026-12-11T12:30:00".to_string(), end: "2026-12-11T13:30:00".to_string(), color: "#f59e0b", calendar: "Personal" },
-        CalendarEvent { id: "4", title: "Proposal Review", start: "2026-12-11T14:00:00".to_string(), end: "2026-12-11T15:00:00".to_string(), color: "#8b5cf6", calendar: "Work" },
-        CalendarEvent { id: "5", title: "Gym", start: "2026-12-11T18:00:00".to_string(), end: "2026-12-11T19:00:00".to_string(), color: "#ec4899", calendar: "Personal" },
+        CalendarEvent {
+            id: "1",
+            title: "Demo with Acme Corp",
+            start: "2026-12-11T10:00:00".to_string(),
+            end: "2026-12-11T11:00:00".to_string(),
+            color: "#3b82f6",
+            calendar: "Work",
+        },
+        CalendarEvent {
+            id: "2",
+            title: "Weekly Team Sync",
+            start: "2026-12-11T09:00:00".to_string(),
+            end: "2026-12-11T09:30:00".to_string(),
+            color: "#10b981",
+            calendar: "Work",
+        },
+        CalendarEvent {
+            id: "3",
+            title: "Lunch with Sarah",
+            start: "2026-12-11T12:30:00".to_string(),
+            end: "2026-12-11T13:30:00".to_string(),
+            color: "#f59e0b",
+            calendar: "Personal",
+        },
+        CalendarEvent {
+            id: "4",
+            title: "Proposal Review",
+            start: "2026-12-11T14:00:00".to_string(),
+            end: "2026-12-11T15:00:00".to_string(),
+            color: "#8b5cf6",
+            calendar: "Work",
+        },
+        CalendarEvent {
+            id: "5",
+            title: "Gym",
+            start: "2026-12-11T18:00:00".to_string(),
+            end: "2026-12-11T19:00:00".to_string(),
+            color: "#ec4899",
+            calendar: "Personal",
+        },
     ]);
-    
+
     let (show_event_modal, set_show_event_modal) = create_signal(false);
     let (editing_event, set_editing_event) = create_signal(None::<CalendarEvent>);
 
@@ -50,7 +85,7 @@ pub fn Calendar() -> impl IntoView {
                     </button>
                 </div>
             </div>
-            
+
             <div class="calendar-view">
                 <Show when=move || view_mode.get() == "week" fallback=|| view! { <div class="coming-soon">"Month view coming soon"</div> }>
                     <WeekView date=current_date events=events on_event_click=move |e| {
@@ -84,9 +119,11 @@ fn WeekView(
         let weekday = d.weekday().num_days_from_monday() as i64;
         d - chrono::Duration::days(weekday)
     };
-    
-    let days: Vec<chrono::NaiveDate> = (0..7).map(|i| week_start() + chrono::Duration::days(i)).collect();
-    
+
+    let days: Vec<chrono::NaiveDate> = (0..7)
+        .map(|i| week_start() + chrono::Duration::days(i))
+        .collect();
+
     view! {
         <div class="week-view">
             <div class="week-header">
@@ -100,7 +137,7 @@ fn WeekView(
                     }
                 }).collect::<Vec<_>>()}
             </div>
-            
+
             <div class="week-grid">
                 <div class="time-column">
                     { (0..24).map(|h| view! {
@@ -109,7 +146,7 @@ fn WeekView(
                         </div>
                     }).collect::<Vec<_>>() }
                 </div>
-                
+
                 {days.iter().enumerate().map(|(day_idx, d)| {
                     let day_events = move || events.get().into_iter()
                         .filter(|e| {
@@ -117,7 +154,7 @@ fn WeekView(
                             start == Some(*d)
                         })
                         .collect::<Vec<_>>();
-                    
+
                     view! {
                         <div class="day-column" style=format!("--day-index: {}", day_idx)>
                             {move || day_events().into_iter().map(|event| {
@@ -125,9 +162,9 @@ fn WeekView(
                                 let end_time = chrono::DateTime::parse_from_rfc3339(&event.end).ok().map(|dt| dt.time()).unwrap_or_default();
                                 let top = start_time.hour() as f64 * 60.0 + start_time.minute() as f64;
                                 let height = (end_time.hour() as i64 - start_time.hour() as i64) * 60 + (end_time.minute() as i64 - start_time.minute() as i64);
-                                
+
                                 view! {
-                                    <div 
+                                    <div
                                         class="event-block"
                                         style=format!("top: {}px; height: {}px; background: {};", top, height.max(30) as f64, event.color)
                                         on:click=move |_| on_event_click.run(event.clone())
@@ -152,13 +189,38 @@ fn EventModal(
     event: Option<CalendarEvent>,
     on_save: Callback<CalendarEvent>,
 ) -> impl IntoView {
-    let (title, set_title) = create_signal(event.as_ref().map(|e| e.title).unwrap_or("").to_string());
-    let (start, set_start) = create_signal(event.as_ref().map(|e| e.start.split('T').nth(1).unwrap_or("09:00")).unwrap_or("09:00").to_string());
-    let (end, set_end) = create_signal(event.as_ref().map(|e| e.end.split('T').nth(1).unwrap_or("10:00")).unwrap_or("10:00").to_string());
-    let (color, set_color) = create_signal(event.as_ref().map(|e| e.color).unwrap_or("#3b82f6").to_string());
-    let (calendar, set_calendar) = create_signal(event.as_ref().map(|e| e.calendar).unwrap_or("Work").to_string());
+    let (title, set_title) =
+        create_signal(event.as_ref().map(|e| e.title).unwrap_or("").to_string());
+    let (start, set_start) = create_signal(
+        event
+            .as_ref()
+            .map(|e| e.start.split('T').nth(1).unwrap_or("09:00"))
+            .unwrap_or("09:00")
+            .to_string(),
+    );
+    let (end, set_end) = create_signal(
+        event
+            .as_ref()
+            .map(|e| e.end.split('T').nth(1).unwrap_or("10:00"))
+            .unwrap_or("10:00")
+            .to_string(),
+    );
+    let (color, set_color) = create_signal(
+        event
+            .as_ref()
+            .map(|e| e.color)
+            .unwrap_or("#3b82f6")
+            .to_string(),
+    );
+    let (calendar, set_calendar) = create_signal(
+        event
+            .as_ref()
+            .map(|e| e.calendar)
+            .unwrap_or("Work")
+            .to_string(),
+    );
     let (description, set_description) = create_signal(String::new());
-    
+
     view! {
         <Show when=show>
             <div class="modal-overlay" on:click=move |_| on_close.run(())>

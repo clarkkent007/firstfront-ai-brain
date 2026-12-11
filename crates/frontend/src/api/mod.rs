@@ -17,12 +17,12 @@ impl ApiClient {
             token: None,
         }
     }
-    
+
     pub fn with_token(mut self, token: String) -> Self {
         self.token = Some(token);
         self
     }
-    
+
     fn auth_header(&self) -> reqwest::header::HeaderMap {
         let mut headers = reqwest::header::HeaderMap::new();
         if let Some(token) = &self.token {
@@ -37,106 +37,145 @@ impl ApiClient {
         );
         headers
     }
-    
+
     // Chat
     pub async fn chat(&self, request: ChatRequest) -> Result<ChatResponse, String> {
         let url = format!("{}/api/v1/chat", self.base_url);
-        let response = self.client.post(&url)
+        let response = self
+            .client
+            .post(&url)
             .headers(self.auth_header())
             .json(&request)
             .send()
             .await
             .map_err(|e| e.to_string())?;
-        
+
         if !response.status().is_success() {
             return Err(format!("API error: {}", response.status()));
         }
-        
+
         response.json().await.map_err(|e| e.to_string())
     }
-    
+
     // Voice
-    pub async fn voice_toggle(&self, tenant_id: &str, action: &str) -> Result<VoiceResponse, String> {
+    pub async fn voice_toggle(
+        &self,
+        tenant_id: &str,
+        action: &str,
+    ) -> Result<VoiceResponse, String> {
         let url = format!("{}/api/v1/voice/toggle", self.base_url);
-        let response = self.client.post(&url)
+        let response = self
+            .client
+            .post(&url)
             .headers(self.auth_header())
             .header("X-Tenant-ID", tenant_id)
             .json(&serde_json::json!({ "action": action }))
             .send()
             .await
             .map_err(|e| e.to_string())?;
-        
+
         response.json().await.map_err(|e| e.to_string())
     }
-    
+
     // Brain
     pub async fn get_brain_context(&self, tenant_id: &str) -> Result<BrainContextResponse, String> {
         let url = format!("{}/api/v1/brain/context", self.base_url);
-        let response = self.client.get(&url)
+        let response = self
+            .client
+            .get(&url)
             .headers(self.auth_header())
             .header("X-Tenant-ID", tenant_id)
             .send()
             .await
             .map_err(|e| e.to_string())?;
-        
+
         response.json().await.map_err(|e| e.to_string())
     }
-    
+
     pub async fn get_brain_files(&self, tenant_id: &str) -> Result<Vec<BrainFile>, String> {
         let url = format!("{}/api/v1/brain/files", self.base_url);
-        let response = self.client.get(&url)
+        let response = self
+            .client
+            .get(&url)
             .headers(self.auth_header())
             .header("X-Tenant-ID", tenant_id)
             .send()
             .await
             .map_err(|e| e.to_string())?;
-        
+
         response.json().await.map_err(|e| e.to_string())
     }
-    
-    pub async fn create_brain_file(&self, tenant_id: &str, file: BrainFileRequest) -> Result<BrainFile, String> {
+
+    pub async fn create_brain_file(
+        &self,
+        tenant_id: &str,
+        file: BrainFileRequest,
+    ) -> Result<BrainFile, String> {
         let url = format!("{}/api/v1/brain/files", self.base_url);
-        let response = self.client.post(&url)
+        let response = self
+            .client
+            .post(&url)
             .headers(self.auth_header())
             .header("X-Tenant-ID", tenant_id)
             .json(&file)
             .send()
             .await
             .map_err(|e| e.to_string())?;
-        
+
         response.json().await.map_err(|e| e.to_string())
     }
-    
+
     // CRM
-    pub async fn list_contacts(&self, tenant_id: &str, limit: u32, offset: u32) -> Result<Vec<Contact>, String> {
-        let url = format!("{}/api/v1/crm/contacts?limit={}&offset={}", self.base_url, limit, offset);
-        let response = self.client.get(&url)
+    pub async fn list_contacts(
+        &self,
+        tenant_id: &str,
+        limit: u32,
+        offset: u32,
+    ) -> Result<Vec<Contact>, String> {
+        let url = format!(
+            "{}/api/v1/crm/contacts?limit={}&offset={}",
+            self.base_url, limit, offset
+        );
+        let response = self
+            .client
+            .get(&url)
             .headers(self.auth_header())
             .header("X-Tenant-ID", tenant_id)
             .send()
             .await
             .map_err(|e| e.to_string())?;
-        
+
         response.json().await.map_err(|e| e.to_string())
     }
-    
-    pub async fn create_contact(&self, tenant_id: &str, contact: CreateContact) -> Result<Contact, String> {
+
+    pub async fn create_contact(
+        &self,
+        tenant_id: &str,
+        contact: CreateContact,
+    ) -> Result<Contact, String> {
         let url = format!("{}/api/v1/crm/contacts", self.base_url);
-        let response = self.client.post(&url)
+        let response = self
+            .client
+            .post(&url)
             .headers(self.auth_header())
             .header("X-Tenant-ID", tenant_id)
             .json(&contact)
             .send()
             .await
             .map_err(|e| e.to_string())?;
-        
+
         response.json().await.map_err(|e| e.to_string())
     }
-    
+
     // Health
     pub async fn health(&self) -> Result<HealthResponse, String> {
         let url = format!("{}/api/v1/health", self.base_url);
-        let response = self.client.get(&url).send().await.map_err(|e| e.to_string())?;
+        let response = self
+            .client
+            .get(&url)
+            .send()
+            .await
+            .map_err(|e| e.to_string())?;
         response.json().await.map_err(|e| e.to_string())
     }
 }

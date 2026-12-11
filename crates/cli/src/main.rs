@@ -1,11 +1,11 @@
 use clap::{Parser, Subcommand};
-use firstfront_core::{TenantConfig, ProviderConfig, Result, CoreError};
 use firstfront_brain::BusinessBrain;
+use firstfront_core::{CoreError, ProviderConfig, Result, TenantConfig};
 use firstfront_db_postgres::PostgresProvider;
-use firstfront_vector_pgvector::PgVectorProvider;
 use firstfront_git_gitea::GiteaProvider;
-use firstfront_voice_faster_whisper::FasterWhisperProvider;
 use firstfront_llm_ollama::OllamaProvider;
+use firstfront_vector_pgvector::PgVectorProvider;
+use firstfront_voice_faster_whisper::FasterWhisperProvider;
 use std::path::PathBuf;
 use std::sync::Arc;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
@@ -34,50 +34,50 @@ enum Commands {
     Init {
         #[arg(long, help = "Project name")]
         name: Option<String>,
-        
+
         #[arg(long, help = "Project directory")]
         dir: Option<PathBuf>,
     },
-    
+
     /// Tenant management
     Tenant {
         #[command(subcommand)]
         command: TenantCommands,
     },
-    
+
     /// Start the API server
     Serve {
         #[arg(long, default_value = "3000", help = "Port to listen on")]
         port: u16,
-        
+
         #[arg(long, help = "Host to bind to")]
         host: Option<String>,
     },
-    
+
     /// Database migrations
     Migrate {
         #[command(subcommand)]
         command: MigrateCommands,
     },
-    
+
     /// Test provider connections
     Test {
         #[command(subcommand)]
         command: TestCommands,
     },
-    
+
     /// Voice capture
     Voice {
         #[command(subcommand)]
         command: VoiceCommands,
     },
-    
+
     /// Brain operations
     Brain {
         #[command(subcommand)]
         command: BrainCommands,
     },
-    
+
     /// Generate configs
     Generate {
         #[command(subcommand)]
@@ -92,16 +92,16 @@ enum TenantCommands {
         #[arg(long, help = "Tenant config file")]
         config: PathBuf,
     },
-    
+
     /// List all tenants
     List,
-    
+
     /// Show tenant details
     Show {
         #[arg(help = "Tenant ID")]
         id: String,
     },
-    
+
     /// Delete a tenant
     Delete {
         #[arg(help = "Tenant ID")]
@@ -113,13 +113,13 @@ enum TenantCommands {
 enum MigrateCommands {
     /// Run pending migrations
     Run,
-    
+
     /// Create a new migration
     Create {
         #[arg(help = "Migration name")]
         name: String,
     },
-    
+
     /// Show migration status
     Status,
 }
@@ -128,19 +128,19 @@ enum MigrateCommands {
 enum TestCommands {
     /// Test database connection
     Database,
-    
+
     /// Test vector store
     Vector,
-    
+
     /// Test LLM provider
     Llm,
-    
+
     /// Test voice provider
     Voice,
-    
+
     /// Test git provider
     Git,
-    
+
     /// Test all providers
     All,
 }
@@ -149,7 +149,7 @@ enum TestCommands {
 enum VoiceCommands {
     /// Start voice capture (hotkey mode)
     Start,
-    
+
     /// Transcribe audio file
     Transcribe {
         #[arg(help = "Audio file path")]
@@ -161,27 +161,27 @@ enum VoiceCommands {
 enum BrainCommands {
     /// Load and display brain context
     Context,
-    
+
     /// List brain files
     Files,
-    
+
     /// Propose a correction
     Correct {
         #[arg(help = "File path")]
         file: String,
-        
+
         #[arg(help = "Old content")]
         old: String,
-        
+
         #[arg(help = "New content")]
         new: String,
     },
-    
+
     /// Apply a correction
     Apply {
         #[arg(help = "File path")]
         file: String,
-        
+
         #[arg(help = "New content")]
         new: String,
     },
@@ -194,13 +194,13 @@ enum GenerateCommands {
         #[arg(long, help = "Output file")]
         output: Option<PathBuf>,
     },
-    
+
     /// Generate docker-compose.yml
     DockerCompose {
         #[arg(long, help = "Output file")]
         output: Option<PathBuf>,
     },
-    
+
     /// Generate brain template
     BrainTemplate {
         #[arg(long, help = "Output directory")]
@@ -211,7 +211,7 @@ enum GenerateCommands {
 #[tokio::main]
 async fn main() -> Result<()> {
     let cli = Cli::parse();
-    
+
     // Initialize tracing
     let log_level = cli.log_level.unwrap_or_else(|| "info".to_string());
     tracing_subscriber::registry()
@@ -234,9 +234,12 @@ async fn main() -> Result<()> {
 async fn cmd_init(name: Option<String>, dir: Option<PathBuf>) -> Result<()> {
     let project_name = name.unwrap_or_else(|| "firstfront-project".to_string());
     let project_dir = dir.unwrap_or_else(|| PathBuf::from(&project_name));
-    
-    println!("🚀 Initializing FirstFront AI Brain project: {}", project_name);
-    
+
+    println!(
+        "🚀 Initializing FirstFront AI Brain project: {}",
+        project_name
+    );
+
     // Create directory structure
     let dirs = [
         "brain-template/core",
@@ -248,16 +251,16 @@ async fn cmd_init(name: Option<String>, dir: Option<PathBuf>) -> Result<()> {
         "config",
         "migrations",
     ];
-    
+
     for dir in dirs {
         let path = project_dir.join(dir);
         tokio::fs::create_dir_all(&path).await?;
         println!("  📁 Created {}", path.display());
     }
-    
+
     // Generate default configs
     generate_default_configs(&project_dir).await?;
-    
+
     println!("\n✅ Project initialized at {}", project_dir.display());
     println!("\nNext steps:");
     println!("  1. cd {}", project_dir.display());
@@ -265,14 +268,14 @@ async fn cmd_init(name: Option<String>, dir: Option<PathBuf>) -> Result<()> {
     println!("  3. Run 'ff migrate run' to set up database");
     println!("  4. Run 'ff tenant create --config config/tenant.toml'");
     println!("  5. Run 'ff serve' to start the API server");
-    
+
     Ok(())
 }
 
 async fn generate_default_configs(project_dir: &PathBuf) -> Result<()> {
     let config_dir = project_dir.join("config");
     tokio::fs::create_dir_all(&config_dir).await?;
-    
+
     // Generate tenant.toml template
     let tenant_config = r#"# FirstFront AI Brain - Tenant Configuration
 # Copy this file and customize for your tenant
@@ -323,10 +326,10 @@ max_voice_minutes_per_month = 1000
 max_emails_per_month = 100000
 max_sms_per_month = 10000
 "#;
-    
+
     tokio::fs::write(config_dir.join("tenant.toml"), tenant_config).await?;
     println!("  📝 Generated config/tenant.toml");
-    
+
     // Generate .env.example
     let env_example = r#"# FirstFront AI Brain - Environment Variables
 # Copy to .env and fill in your values
@@ -392,30 +395,41 @@ API_HOST=0.0.0.0
 API_PORT=3000
 RUST_LOG=info
 "#;
-    
+
     tokio::fs::write(config_dir.join(".env.example"), env_example).await?;
     println!("  📝 Generated config/.env.example");
-    
+
     Ok(())
 }
 
 async fn cmd_tenant(command: TenantCommands, cli: &Cli) -> Result<()> {
-    let config_path = cli.config.clone().unwrap_or_else(|| PathBuf::from("config/tenant.toml"));
+    let config_path = cli
+        .config
+        .clone()
+        .unwrap_or_else(|| PathBuf::from("config/tenant.toml"));
     let tenant_config = TenantConfig::from_file(config_path.to_str().unwrap())?;
-    
+
     // Initialize core services
-    let db = Arc::new(PostgresProvider::new(&tenant_config.providers.database.as_postgres().unwrap()).await?);
-    let vector = Arc::new(PgVectorProvider::new(&tenant_config.providers.vector.as_pgvector().unwrap()).await?);
+    let db = Arc::new(
+        PostgresProvider::new(&tenant_config.providers.database.as_postgres().unwrap()).await?,
+    );
+    let vector = Arc::new(
+        PgVectorProvider::new(&tenant_config.providers.vector.as_pgvector().unwrap()).await?,
+    );
     let git = Arc::new(GiteaProvider::new(&tenant_config.providers.git.as_gitea().unwrap()).await?);
     let brain = Arc::new(BusinessBrain::new(vector, git, PathBuf::from("brain-template")).await?);
     let tenant_manager = Arc::new(firstfront_core::TenantManager::new());
-    
+
     match command {
         TenantCommands::Create { config } => {
             let tenant_config = TenantConfig::from_file(config.to_str().unwrap())?;
             tenant_config.validate()?;
             let tenant_data = tenant_manager.register(tenant_config)?;
-            println!("✅ Created tenant: {} ({})", tenant_data.config().tenant.name, tenant_data.config().tenant.id);
+            println!(
+                "✅ Created tenant: {} ({})",
+                tenant_data.config().tenant.name,
+                tenant_data.config().tenant.id
+            );
         }
         TenantCommands::List => {
             let tenants = tenant_manager.list();
@@ -424,7 +438,12 @@ async fn cmd_tenant(command: TenantCommands, cli: &Cli) -> Result<()> {
             } else {
                 println!("Tenants:");
                 for t in tenants {
-                    println!("  - {} ({}) - {}", t.config().tenant.name, t.config().tenant.id, t.config().tenant.plan);
+                    println!(
+                        "  - {} ({}) - {}",
+                        t.config().tenant.name,
+                        t.config().tenant.id,
+                        t.config().tenant.plan
+                    );
                 }
             }
         }
@@ -446,23 +465,23 @@ async fn cmd_tenant(command: TenantCommands, cli: &Cli) -> Result<()> {
             }
         }
     }
-    
+
     Ok(())
 }
 
 async fn cmd_serve(port: u16, host: Option<String>) -> Result<()> {
     let host = host.unwrap_or_else(|| "0.0.0.0".to_string());
     let addr = format!("{}:{}", host, port);
-    
+
     println!("🚀 Starting FirstFront API server on {}", addr);
-    
+
     // In production, initialize full app state here
     // let state = AppState::new(...).await;
     // let router = firstfront_api::create_router(state);
     // axum::Server::bind(&addr.parse()?).serve(router.into_make_service()).await?;
-    
+
     println!("⚠️  Server implementation pending - run 'ff serve' after full implementation");
-    
+
     Ok(())
 }
 
@@ -488,7 +507,7 @@ async fn cmd_migrate(command: MigrateCommands) -> Result<()> {
 
 async fn cmd_test(command: TestCommands) -> Result<()> {
     println!("Testing providers...");
-    
+
     match command {
         TestCommands::Database => {
             println!("  🔍 Testing database connection...");
@@ -516,7 +535,7 @@ async fn cmd_test(command: TestCommands) -> Result<()> {
             println!("  ✅ All providers OK");
         }
     }
-    
+
     Ok(())
 }
 
@@ -537,7 +556,7 @@ async fn cmd_voice(command: VoiceCommands, cli: &Cli) -> Result<()> {
 
 async fn cmd_brain(command: BrainCommands, cli: &Cli) -> Result<()> {
     let tenant_id = cli.tenant.clone().unwrap_or_else(|| "default".to_string());
-    
+
     match command {
         BrainCommands::Context => {
             println!("📖 Loading brain context for tenant: {}", tenant_id);
@@ -594,11 +613,11 @@ impl ProviderConfigExt for firstfront_core::config::DatabaseProviderConfig {
             _ => None,
         }
     }
-    
+
     fn as_pgvector(&self) -> Option<&firstfront_core::config::PgVectorConfig> {
         None
     }
-    
+
     fn as_gitea(&self) -> Option<&firstfront_core::config::GiteaConfig> {
         None
     }
@@ -608,14 +627,14 @@ impl ProviderConfigExt for firstfront_core::config::VectorProviderConfig {
     fn as_postgres(&self) -> Option<&firstfront_core::config::PostgresConfig> {
         None
     }
-    
+
     fn as_pgvector(&self) -> Option<&firstfront_core::config::PgVectorConfig> {
         match self {
             firstfront_core::config::VectorProviderConfig::PgVector(c) => Some(c),
             _ => None,
         }
     }
-    
+
     fn as_gitea(&self) -> Option<&firstfront_core::config::GiteaConfig> {
         None
     }
@@ -625,11 +644,11 @@ impl ProviderConfigExt for firstfront_core::config::GitProviderConfig {
     fn as_postgres(&self) -> Option<&firstfront_core::config::PostgresConfig> {
         None
     }
-    
+
     fn as_pgvector(&self) -> Option<&firstfront_core::config::PgVectorConfig> {
         None
     }
-    
+
     fn as_gitea(&self) -> Option<&firstfront_core::config::GiteaConfig> {
         match self {
             firstfront_core::config::GitProviderConfig::Gitea(c) => Some(c),

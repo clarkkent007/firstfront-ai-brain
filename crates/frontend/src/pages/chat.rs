@@ -1,6 +1,6 @@
+use crate::components::{button::*, input::*, toast::*};
 use leptos::*;
 use leptos_router::*;
-use crate::components::{button::*, input::*, toast::*};
 
 #[component]
 pub fn Chat() -> impl IntoView {
@@ -12,26 +12,32 @@ pub fn Chat() -> impl IntoView {
     let (model, set_model) = create_signal("llama3.1:70b".to_string());
     let (temperature, set_temperature) = create_signal(0.7);
     let (use_brain, set_use_brain) = create_signal(true);
-    
+
     let send_message = create_action(move |_| {
         let user_msg = input.get();
-        if user_msg.trim().is_empty() { return; }
-        
+        if user_msg.trim().is_empty() {
+            return;
+        }
+
         let mut msgs = messages.get();
-        msgs.push(ChatMessage { role: "user".to_string(), content: user_msg.clone(), timestamp: chrono::Utc::now() });
+        msgs.push(ChatMessage {
+            role: "user".to_string(),
+            content: user_msg.clone(),
+            timestamp: chrono::Utc::now(),
+        });
         set_messages.set(msgs);
         set_input.set(String::new());
         set_sending.set(true);
-        
+
         // Simulate AI response
         async move {
             gloo::timers::future::TimeoutFuture::new(1500).await;
             let mut msgs = messages.get();
-            msgs.push(ChatMessage { 
-                role: "assistant".to_string(), 
-                content: format!("I'll help you with: \"{}\". Based on your Business Brain context (ICP: {}, Voice: {}, SOPs: {}), here's my response...", 
+            msgs.push(ChatMessage {
+                role: "assistant".to_string(),
+                content: format!("I'll help you with: \"{}\". Based on your Business Brain context (ICP: {}, Voice: {}, SOPs: {}), here's my response...",
                     user_msg, "B2B SaaS $1-10M ARR", "Expert, Direct, Practical", "37 documented"),
-                timestamp: chrono::Utc::now() 
+                timestamp: chrono::Utc::now()
             });
             set_messages.set(msgs);
             set_sending.set(false);
@@ -80,7 +86,7 @@ pub fn Chat() -> impl IntoView {
                         "New Conversation"
                     </button>
                 </div>
-                
+
                 <div class="chat-main">
                     <div class="chat-messages">
                         {move || messages.get().into_iter().map(|msg| {
@@ -97,7 +103,7 @@ pub fn Chat() -> impl IntoView {
                             </div>
                         </Show>
                     </div>
-                    
+
                     <div class="chat-input-area">
                         <div class="chat-options">
                             <label class="option-toggle">
@@ -109,7 +115,7 @@ pub fn Chat() -> impl IntoView {
                                 <span>"Stream Response"</span>
                             </label>
                         </div>
-                        
+
                         <div class="input-wrapper">
                             <textarea
                                 class="chat-input"
@@ -125,8 +131,8 @@ pub fn Chat() -> impl IntoView {
                                 rows="3"
                                 disabled=sending
                             />
-                            <button 
-                                class="send-btn" 
+                            <button
+                                class="send-btn"
                                 on:click=move |_| send_message.dispatch(())
                                 disabled=move || input.get().trim().is_empty() || sending.get()
                             >
@@ -152,7 +158,7 @@ struct ChatMessage {
 #[component]
 fn ChatMessageView(message: ChatMessage) -> impl IntoView {
     let is_user = message.role == "user";
-    
+
     view! {
         <div class=format!("message {}", if is_user { "user" } else { "assistant" })>
             <div class="message-avatar">

@@ -7,7 +7,7 @@ pub fn Tabs(
     #[prop(optional)] children: Children,
 ) -> impl IntoView {
     let (active, set_active) = create_signal(default_value.unwrap_or_default());
-    
+
     view! {
         <div class="tabs" role="tablist">
             {children()}
@@ -24,7 +24,7 @@ pub fn Tab(
     let disabled = disabled.unwrap_or(false);
     // In real implementation, would use context to communicate with parent Tabs
     view! {
-        <button 
+        <button
             role="tab"
             class=format!("tab {}", if disabled { "disabled" } else { "" })
             disabled=disabled
@@ -35,10 +35,7 @@ pub fn Tab(
 }
 
 #[component]
-pub fn TabPanel(
-    value: String,
-    #[prop(optional)] children: Children,
-) -> impl IntoView {
+pub fn TabPanel(value: String, #[prop(optional)] children: Children) -> impl IntoView {
     // In real implementation, would use context to show/hide based on active tab
     view! {
         <div role="tabpanel" class="tab-panel">

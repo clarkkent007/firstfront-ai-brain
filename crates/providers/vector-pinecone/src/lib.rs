@@ -1,8 +1,7 @@
-use firstfront_core::{ProviderResult, CoreError, TenantContext};
 use crate::config::*;
-use std::sync::Arc;
 use async_trait::async_trait;
+use firstfront_core::{CoreError, ProviderResult, TenantContext};
+use std::sync::Arc;
 
 // Stub provider - implement traits from firstfront_core
 // Each provider needs proper implementation based on its API
-

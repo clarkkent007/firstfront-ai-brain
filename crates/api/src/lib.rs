@@ -1,26 +1,25 @@
-use firstfront_core::{
-    ProviderRegistry, TenantManager, TenantConfig, TenantContext, TenantData,
-    CoreError, Result,
-    prelude::*,
-};
 use axum::{
-    extract::{State, Path, Query, Json, Extension},
-    http::{StatusCode, HeaderMap},
-    response::{IntoResponse, Response, Json as JsonResponse},
-    routing::{get, post, put, delete},
+    extract::{Extension, Json, Path, Query, State},
+    http::{HeaderMap, StatusCode},
+    response::{IntoResponse, Json as JsonResponse, Response},
+    routing::{delete, get, post, put},
     Router,
 };
-use tower::ServiceBuilder;
-use tower_http::{
-    cors::{CorsLayer, Any},
-    trace::TraceLayer,
-    add_extension::AddExtensionLayer,
+use chrono::Utc;
+use firstfront_core::{
+    prelude::*, CoreError, ProviderRegistry, Result, TenantConfig, TenantContext, TenantData,
+    TenantManager,
 };
+use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use tokio::sync::RwLock;
-use serde::{Deserialize, Serialize};
+use tower::ServiceBuilder;
+use tower_http::{
+    add_extension::AddExtensionLayer,
+    cors::{Any, CorsLayer},
+    trace::TraceLayer,
+};
 use uuid::Uuid;
-use chrono::Utc;
 
 #[derive(Clone)]
 pub struct AppState {
@@ -53,17 +52,23 @@ impl AppState {
         drop(registries);
 
         // Build registry for tenant
-        let tenant_data = self.tenant_manager.get(tenant_id)
+        let tenant_data = self
+            .tenant_manager
+            .get(tenant_id)
             .ok_or(CoreError::TenantNotFound(tenant_id.to_string()))?;
-        
-        let registry = Arc::new(ProviderRegistry::from_config(&tenant_data.config.providers).await?);
-        
+
+        let registry =
+            Arc::new(ProviderRegistry::from_config(&tenant_data.config.providers).await?);
+
         let mut registries = self.provider_registries.write().await;
         registries.insert(tenant_id.to_string(), registry.clone());
         Ok(registry)
     }
 
-    pub async fn get_voice_service(&self, tenant_id: &str) -> Result<Arc<firstfront_voice::VoiceService>> {
+    pub async fn get_voice_service(
+        &self,
+        tenant_id: &str,
+    ) -> Result<Arc<firstfront_voice::VoiceService>> {
         let services = self.voice_service.read().await;
         if let Some(service) = services.get(tenant_id) {
             return Ok(service.clone());
@@ -74,20 +79,20 @@ impl AppState {
         let registry = self.get_registry(tenant_id).await?;
         let voice_provider = registry.voice.clone();
         let brain = self.brain.clone();
-        let tenant_data = self.tenant_manager.get(tenant_id)
+        let tenant_data = self
+            .tenant_manager
+            .get(tenant_id)
             .ok_or(CoreError::TenantNotFound(tenant_id.to_string()))?;
-        
+
         let tenant_context = TenantContext::new(
             tenant_data.config.tenant.id.clone(),
             tenant_data.config.tenant.name.clone(),
             format!("{:?}", tenant_data.config.tenant.plan).to_lowercase(),
         );
 
-        let voice_service = Arc::new(firstfront_voice::VoiceService::new(
-            voice_provider,
-            brain,
-            tenant_context,
-        ).await?);
+        let voice_service = Arc::new(
+            firstfront_voice::VoiceService::new(voice_provider, brain, tenant_context).await?,
+        );
 
         let mut services = self.voice_service.write().await;
         services.insert(tenant_id.to_string(), voice_service.clone());
@@ -190,7 +195,8 @@ async fn tenant_middleware(
     mut request: axum::http::Request<axum::body::Body>,
     next: axum::middleware::Next,
 ) -> Result<Response, StatusCode> {
-    let tenant_id = headers.get("x-tenant-id")
+    let tenant_id = headers
+        .get("x-tenant-id")
         .and_then(|v| v.to_str().ok())
         .ok_or(StatusCode::BAD_REQUEST)?;
 
@@ -213,23 +219,32 @@ async fn auth_middleware(
     mut request: axum::http::Request<axum::body::Body>,
     next: axum::middleware::Next,
 ) -> Result<Response, StatusCode> {
-    let auth_header = headers.get("authorization")
+    let auth_header = headers
+        .get("authorization")
         .and_then(|v| v.to_str().ok())
         .ok_or(StatusCode::UNAUTHORIZED)?;
 
-    let token = auth_header.strip_prefix("Bearer ")
+    let token = auth_header
+        .strip_prefix("Bearer ")
         .ok_or(StatusCode::UNAUTHORIZED)?;
 
-    let tenant_id = headers.get("x-tenant-id")
+    let tenant_id = headers
+        .get("x-tenant-id")
         .and_then(|v| v.to_str().ok())
         .ok_or(StatusCode::BAD_REQUEST)?;
 
     // Get registry and validate token
-    let registry = state.get_registry(tenant_id).await.map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let registry = state
+        .get_registry(tenant_id)
+        .await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     let tenant_data = state.tenant_manager.get(tenant_id).unwrap();
     let context = tenant_data.context().clone();
 
-    let claims = registry.auth.validate_token(token, &context).await
+    let claims = registry
+        .auth
+        .validate_token(token, &context)
+        .await
         .map_err(|_| StatusCode::UNAUTHORIZED)?;
 
     request.extensions_mut().insert(claims);
@@ -257,10 +272,22 @@ pub fn create_router(state: Arc<AppState>) -> Router {
         .route("/brain/files/:path", get(brain_get_file_handler))
         .route("/brain/files/:path", put(brain_update_file_handler))
         .route("/brain/files/:path", delete(brain_delete_file_handler))
-        .route("/brain/correction/propose", post(brain_propose_correction_handler))
-        .route("/brain/correction/apply", post(brain_apply_correction_handler))
-        .layer(axum::middleware::from_fn_with_state(state.clone(), auth_middleware))
-        .layer(axum::middleware::from_fn_with_state(state.clone(), tenant_middleware));
+        .route(
+            "/brain/correction/propose",
+            post(brain_propose_correction_handler),
+        )
+        .route(
+            "/brain/correction/apply",
+            post(brain_apply_correction_handler),
+        )
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            auth_middleware,
+        ))
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            tenant_middleware,
+        ));
 
     let public_routes = Router::new()
         .route("/health", get(health_handler))
@@ -270,10 +297,12 @@ pub fn create_router(state: Arc<AppState>) -> Router {
     Router::new()
         .nest("/api/v1", api_routes)
         .merge(public_routes)
-        .layer(ServiceBuilder::new()
-            .layer(TraceLayer::new_for_http())
-            .layer(cors)
-            .layer(AddExtensionLayer::new(state)))
+        .layer(
+            ServiceBuilder::new()
+                .layer(TraceLayer::new_for_http())
+                .layer(cors)
+                .layer(AddExtensionLayer::new(state)),
+        )
 }
 
 // Handlers
@@ -291,8 +320,10 @@ async fn tenant_create_handler(
     Json(req): Json<TenantCreateRequest>,
 ) -> Result<JsonResponse<TenantResponse>, StatusCode> {
     req.config.validate().map_err(|_| StatusCode::BAD_REQUEST)?;
-    
-    let tenant_data = state.tenant_manager.register(req.config)
+
+    let tenant_data = state
+        .tenant_manager
+        .register(req.config)
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     Ok(JsonResponse(TenantResponse {
@@ -307,8 +338,7 @@ async fn tenant_get_handler(
     State(state): State<Arc<AppState>>,
     Path(id): Path<String>,
 ) -> Result<JsonResponse<TenantResponse>, StatusCode> {
-    let tenant_data = state.tenant_manager.get(&id)
-        .ok_or(StatusCode::NOT_FOUND)?;
+    let tenant_data = state.tenant_manager.get(&id).ok_or(StatusCode::NOT_FOUND)?;
 
     Ok(JsonResponse(TenantResponse {
         id: tenant_data.config().tenant.id.clone(),
@@ -323,7 +353,9 @@ async fn chat_handler(
     Extension(context): Extension<TenantContext>,
     Json(req): Json<ChatRequest>,
 ) -> Result<JsonResponse<ChatResponse>, StatusCode> {
-    let registry = state.get_registry(&context.tenant_id).await
+    let registry = state
+        .get_registry(&context.tenant_id)
+        .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     let chat_request = firstfront_core::ChatRequest {
@@ -347,12 +379,19 @@ async fn chat_handler(
         metadata: req.metadata,
     };
 
-    let response = registry.llm.chat(chat_request, &context).await
+    let response = registry
+        .llm
+        .chat(chat_request, &context)
+        .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     Ok(JsonResponse(ChatResponse {
         id: response.id,
-        message: response.choices.first().map(|c| c.message.content.clone()).unwrap_or_default(),
+        message: response
+            .choices
+            .first()
+            .map(|c| c.message.content.clone())
+            .unwrap_or_default(),
         model: response.model,
         usage: response.usage.map(|u| Usage {
             prompt_tokens: u.prompt_tokens,
@@ -368,7 +407,9 @@ async fn chat_stream_handler(
     Extension(context): Extension<TenantContext>,
     Json(req): Json<ChatRequest>,
 ) -> Result<Response, StatusCode> {
-    let registry = state.get_registry(&context.tenant_id).await
+    let registry = state
+        .get_registry(&context.tenant_id)
+        .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     let chat_request = firstfront_core::ChatRequest {
@@ -392,11 +433,14 @@ async fn chat_stream_handler(
         metadata: req.metadata,
     };
 
-    let mut stream = registry.llm.stream_chat(chat_request, &context).await
+    let mut stream = registry
+        .llm
+        .stream_chat(chat_request, &context)
+        .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     let (tx, rx) = tokio::sync::mpsc::channel(100);
-    
+
     tokio::spawn(async move {
         while let Ok(Some(chunk)) = stream.next().await {
             let _ = tx.send(chunk).await;
@@ -424,15 +468,20 @@ async fn voice_toggle_handler(
     Extension(context): Extension<TenantContext>,
     Json(req): Json<VoiceToggleRequest>,
 ) -> Result<JsonResponse<VoiceResponse>, StatusCode> {
-    let mut voice_service = state.get_voice_service(&context.tenant_id).await
+    let mut voice_service = state
+        .get_voice_service(&context.tenant_id)
+        .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-    let mut service_guard = Arc::get_mut(&mut voice_service)
-        .ok_or(StatusCode::INTERNAL_SERVER_ERROR)?;
+    let mut service_guard =
+        Arc::get_mut(&mut voice_service).ok_or(StatusCode::INTERNAL_SERVER_ERROR)?;
 
     match req.action.as_str() {
         "start" => {
-            service_guard.capture.start_recording().await
+            service_guard
+                .capture
+                .start_recording()
+                .await
                 .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
             Ok(JsonResponse(VoiceResponse {
                 recording: true,
@@ -440,20 +489,27 @@ async fn voice_toggle_handler(
             }))
         }
         "stop" => {
-            let result = service_guard.capture.stop_recording(&context).await
+            let result = service_guard
+                .capture
+                .stop_recording(&context)
+                .await
                 .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
-            
+
             Ok(JsonResponse(VoiceResponse {
                 recording: false,
                 transcription: Some(TranscriptionResponse {
                     text: result.text,
                     language: result.language,
                     duration: result.duration,
-                    segments: result.segments.into_iter().map(|s| SegmentResponse {
-                        start: s.start,
-                        end: s.end,
-                        text: s.text,
-                    }).collect(),
+                    segments: result
+                        .segments
+                        .into_iter()
+                        .map(|s| SegmentResponse {
+                            start: s.start,
+                            end: s.end,
+                            text: s.text,
+                        })
+                        .collect(),
                 }),
             }))
         }
@@ -467,14 +523,19 @@ async fn voice_file_handler(
     // In production, use multipart form data
     Json(req): Json<serde_json::Value>,
 ) -> Result<JsonResponse<VoiceResponse>, StatusCode> {
-    let voice_service = state.get_voice_service(&context.tenant_id).await
+    let voice_service = state
+        .get_voice_service(&context.tenant_id)
+        .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-    let file_path = req.get("file_path")
+    let file_path = req
+        .get("file_path")
         .and_then(|v| v.as_str())
         .ok_or(StatusCode::BAD_REQUEST)?;
 
-    let result = voice_service.process_audio_file(file_path).await
+    let result = voice_service
+        .process_audio_file(file_path)
+        .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     Ok(JsonResponse(VoiceResponse {
@@ -483,11 +544,15 @@ async fn voice_file_handler(
             text: result.text,
             language: result.language,
             duration: result.duration,
-            segments: result.segments.into_iter().map(|s| SegmentResponse {
-                start: s.start,
-                end: s.end,
-                text: s.text,
-            }).collect(),
+            segments: result
+                .segments
+                .into_iter()
+                .map(|s| SegmentResponse {
+                    start: s.start,
+                    end: s.end,
+                    text: s.text,
+                })
+                .collect(),
         }),
     }))
 }
@@ -496,7 +561,10 @@ async fn brain_context_handler(
     State(state): State<Arc<AppState>>,
     Extension(context): Extension<TenantContext>,
 ) -> Result<JsonResponse<serde_json::Value>, StatusCode> {
-    let prompt = state.brain.build_context_prompt(&context).await
+    let prompt = state
+        .brain
+        .build_context_prompt(&context)
+        .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     Ok(JsonResponse(serde_json::json!({
@@ -509,7 +577,10 @@ async fn brain_files_handler(
     State(state): State<Arc<AppState>>,
     Extension(context): Extension<TenantContext>,
 ) -> Result<JsonResponse<Vec<firstfront_brain::BrainFile>>, StatusCode> {
-    let layers = state.brain.load_tenant_brain(&context).await
+    let layers = state
+        .brain
+        .load_tenant_brain(&context)
+        .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     let mut files = Vec::new();
@@ -526,23 +597,29 @@ async fn brain_create_file_handler(
     Json(req): Json<BrainFileRequest>,
 ) -> Result<JsonResponse<firstfront_brain::BrainFile>, StatusCode> {
     let file_path = state.brain.brain_root.join(&req.path);
-    
+
     // Ensure parent directory exists
     if let Some(parent) = file_path.parent() {
-        tokio::fs::create_dir_all(parent).await
+        tokio::fs::create_dir_all(parent)
+            .await
             .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     }
 
-    tokio::fs::write(&file_path, &req.content).await
+    tokio::fs::write(&file_path, &req.content)
+        .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-    let metadata = tokio::fs::metadata(&file_path).await
+    let metadata = tokio::fs::metadata(&file_path)
+        .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     Ok(JsonResponse(firstfront_brain::BrainFile {
         path: req.path,
         content: req.content,
-        last_modified: metadata.modified().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR?)?.into(),
+        last_modified: metadata
+            .modified()
+            .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR?)?
+            .into(),
         metadata: HashMap::new(),
     }))
 }
@@ -553,16 +630,21 @@ async fn brain_get_file_handler(
     Path(path): Path<String>,
 ) -> Result<JsonResponse<firstfront_brain::BrainFile>, StatusCode> {
     let file_path = state.brain.brain_root.join(&path);
-    let content = tokio::fs::read_to_string(&file_path).await
+    let content = tokio::fs::read_to_string(&file_path)
+        .await
         .map_err(|_| StatusCode::NOT_FOUND)?;
 
-    let metadata = tokio::fs::metadata(&file_path).await
+    let metadata = tokio::fs::metadata(&file_path)
+        .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     Ok(JsonResponse(firstfront_brain::BrainFile {
         path,
         content,
-        last_modified: metadata.modified().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR?)?.into(),
+        last_modified: metadata
+            .modified()
+            .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR?)?
+            .into(),
         metadata: HashMap::new(),
     }))
 }
@@ -574,21 +656,26 @@ async fn brain_update_file_handler(
     Json(req): Json<BrainFileRequest>,
 ) -> Result<JsonResponse<firstfront_brain::BrainFile>, StatusCode> {
     let file_path = state.brain.brain_root.join(&path);
-    
+
     if !file_path.exists() {
         return Err(StatusCode::NOT_FOUND);
     }
 
-    tokio::fs::write(&file_path, &req.content).await
+    tokio::fs::write(&file_path, &req.content)
+        .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-    let metadata = tokio::fs::metadata(&file_path).await
+    let metadata = tokio::fs::metadata(&file_path)
+        .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     Ok(JsonResponse(firstfront_brain::BrainFile {
         path,
         content: req.content,
-        last_modified: metadata.modified().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR?)?.into(),
+        last_modified: metadata
+            .modified()
+            .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR?)?
+            .into(),
         metadata: HashMap::new(),
     }))
 }
@@ -599,12 +686,13 @@ async fn brain_delete_file_handler(
     Path(path): Path<String>,
 ) -> Result<StatusCode, StatusCode> {
     let file_path = state.brain.brain_root.join(&path);
-    
+
     if !file_path.exists() {
         return Err(StatusCode::NOT_FOUND);
     }
 
-    tokio::fs::remove_file(&file_path).await
+    tokio::fs::remove_file(&file_path)
+        .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     Ok(StatusCode::NO_CONTENT)
@@ -615,12 +703,11 @@ async fn brain_propose_correction_handler(
     Extension(context): Extension<TenantContext>,
     Json(req): Json<CorrectionProposalRequest>,
 ) -> Result<JsonResponse<CorrectionProposalResponse>, StatusCode> {
-    let proposal = state.brain.propose_correction(
-        &context,
-        &req.file_path,
-        &req.old_content,
-        &req.new_content,
-    ).await.map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let proposal = state
+        .brain
+        .propose_correction(&context, &req.file_path, &req.old_content, &req.new_content)
+        .await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     Ok(JsonResponse(CorrectionProposalResponse {
         file_path: proposal.file_path,
@@ -642,7 +729,10 @@ async fn brain_apply_correction_handler(
         proposed_at: Utc::now(),
     };
 
-    state.brain.apply_correction(proposal).await
+    state
+        .brain
+        .apply_correction(proposal)
+        .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     Ok(StatusCode::OK)

@@ -1,14 +1,11 @@
 use leptos::*;
-use leptos_router::*;
 use leptos_router::use_location;
+use leptos_router::*;
 
 #[component]
-pub fn Sidebar(
-    open: ReadSignal<bool>,
-    on_close: Callback<()>,
-) -> impl IntoView {
+pub fn Sidebar(open: ReadSignal<bool>, on_close: Callback<()>) -> impl IntoView {
     let location = use_location();
-    
+
     let nav_items = vec![
         ("/", "Dashboard", "layout-dashboard"),
         ("/brain", "Business Brain", "brain"),
@@ -37,7 +34,7 @@ pub fn Sidebar(
                     </svg>
                 </button>
             </div>
-            
+
             <nav class="sidebar-nav">
                 <ul>
                     {nav_items.into_iter().map(|(path, label, icon)| {
@@ -55,7 +52,7 @@ pub fn Sidebar(
                     }).collect::<Vec<_>>()}
                 </ul>
             </nav>
-            
+
             <div class="sidebar-footer">
                 <div class="user-menu">
                     <div class="user-avatar">"JD"</div>

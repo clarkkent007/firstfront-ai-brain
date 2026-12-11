@@ -34,10 +34,10 @@ pub fn DataTable(
 ) -> impl IntoView {
     let striped = striped.unwrap_or(true);
     let hoverable = hoverable.unwrap_or(true);
-    
+
     view! {
         <div class="data-table-container">
-            <table class=format!("data-table {} {}", 
+            <table class=format!("data-table {} {}",
                 if striped { "striped" } else { "" },
                 if hoverable { "hoverable" } else { "" }
             )>

@@ -1,6 +1,6 @@
+use crate::components::{badge::*, button::*, card::*};
 use leptos::*;
 use leptos_router::*;
-use crate::components::{card::*, button::*, badge::*};
 
 #[component]
 pub fn Dashboard() -> impl IntoView {
@@ -10,13 +10,38 @@ pub fn Dashboard() -> impl IntoView {
         ("Pipeline Value", "$487K", "+8%", "trending-up", true),
         ("AI Conversations", "1,234", "+45", "message-square", true),
     ];
-    
+
     let recent_activity = vec![
-        ("Just now", "New contact added", "Sarah Chen from Acme Corp", "user-plus"),
-        ("5 min ago", "Deal updated", "Enterprise Plan - $50K moved to Negotiation", "arrow-right"),
-        ("12 min ago", "Voice brief processed", "Q4 planning notes added to brain", "mic"),
-        ("1 hour ago", "Automation triggered", "Welcome sequence sent to 3 new leads", "git-branch"),
-        ("3 hours ago", "Email sent", "Proposal sent to TechStart Inc", "send"),
+        (
+            "Just now",
+            "New contact added",
+            "Sarah Chen from Acme Corp",
+            "user-plus",
+        ),
+        (
+            "5 min ago",
+            "Deal updated",
+            "Enterprise Plan - $50K moved to Negotiation",
+            "arrow-right",
+        ),
+        (
+            "12 min ago",
+            "Voice brief processed",
+            "Q4 planning notes added to brain",
+            "mic",
+        ),
+        (
+            "1 hour ago",
+            "Automation triggered",
+            "Welcome sequence sent to 3 new leads",
+            "git-branch",
+        ),
+        (
+            "3 hours ago",
+            "Email sent",
+            "Proposal sent to TechStart Inc",
+            "send",
+        ),
     ];
 
     view! {
@@ -35,7 +60,7 @@ pub fn Dashboard() -> impl IntoView {
                     </A>
                 </div>
             </div>
-            
+
             <div class="stats-grid">
                 {stats.into_iter().map(|(label, value, change, icon, positive)| {
                     view! {
@@ -43,7 +68,7 @@ pub fn Dashboard() -> impl IntoView {
                     }
                 }).collect::<Vec<_>>()}
             </div>
-            
+
             <div class="dashboard-grid">
                 <div class="card">
                     <div class="card-header">
@@ -58,7 +83,7 @@ pub fn Dashboard() -> impl IntoView {
                         }).collect::<Vec<_>>()}
                     </div>
                 </div>
-                
+
                 <div class="card">
                     <div class="card-header">
                         <h3>"Quick Actions"</h3>
@@ -103,7 +128,13 @@ pub fn Dashboard() -> impl IntoView {
 }
 
 #[component]
-fn StatCard(label: &'static str, value: &'static str, change: &'static str, icon: &'static str, positive: bool) -> impl IntoView {
+fn StatCard(
+    label: &'static str,
+    value: &'static str,
+    change: &'static str,
+    icon: &'static str,
+    positive: bool,
+) -> impl IntoView {
     view! {
         <div class="stat-card">
             <div class="stat-icon">
@@ -123,7 +154,12 @@ fn StatCard(label: &'static str, value: &'static str, change: &'static str, icon
 }
 
 #[component]
-fn ActivityItem(time: &'static str, action: &'static str, details: &'static str, icon: &'static str) -> impl IntoView {
+fn ActivityItem(
+    time: &'static str,
+    action: &'static str,
+    details: &'static str,
+    icon: &'static str,
+) -> impl IntoView {
     view! {
         <div class="activity-item">
             <div class="activity-icon">

@@ -9,7 +9,7 @@ pub fn Modal(
     #[prop(optional)] children: Children,
 ) -> impl IntoView {
     let size = size.unwrap_or_else(|| "md".to_string());
-    
+
     view! {
         <Show when=show>
             <div class="modal-overlay" on:click=move |_| on_close.run(())>

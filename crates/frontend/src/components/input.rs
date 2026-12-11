@@ -15,7 +15,7 @@ pub fn Input(
     let input_type = input_type.unwrap_or_else(|| "text".to_string());
     let disabled = disabled.unwrap_or(false);
     let class = format!("input {}", class.unwrap_or_default());
-    
+
     view! {
         <input
             type=input_type
@@ -49,7 +49,7 @@ pub fn Textarea(
     let disabled = disabled.unwrap_or(false);
     let rows = rows.unwrap_or(4);
     let class = format!("textarea {}", class.unwrap_or_default());
-    
+
     view! {
         <textarea
             class=class
@@ -76,7 +76,7 @@ pub fn Select(
 ) -> impl IntoView {
     let disabled = disabled.unwrap_or(false);
     let class = format!("select {}", class.unwrap_or_default());
-    
+
     view! {
         <select
             class=class
@@ -98,7 +98,7 @@ pub fn Option(
     #[prop(optional)] children: Children,
 ) -> impl IntoView {
     let disabled = disabled.unwrap_or(false);
-    
+
     view! {
         <option value=value disabled=disabled>
             {children()}
@@ -113,7 +113,7 @@ pub fn Label(
     #[prop(optional)] children: Children,
 ) -> impl IntoView {
     let class = format!("label {}", class.unwrap_or_default());
-    
+
     view! {
         <label class=class for=for_id.unwrap_or_default()>
             {children()}
@@ -127,7 +127,7 @@ pub fn FormGroup(
     #[prop(optional)] children: Children,
 ) -> impl IntoView {
     let class = format!("form-group {}", class.unwrap_or_default());
-    
+
     view! {
         <div class=class>
             {children()}
@@ -141,7 +141,7 @@ pub fn FormRow(
     #[prop(optional)] children: Children,
 ) -> impl IntoView {
     let class = format!("form-row {}", class.unwrap_or_default());
-    
+
     view! {
         <div class=class>
             {children()}

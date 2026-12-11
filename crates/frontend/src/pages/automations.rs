@@ -1,17 +1,57 @@
+use crate::components::{badge::*, button::*, card::*, input::*, modal::*, select::*};
 use leptos::*;
 use leptos_router::*;
-use crate::components::{card::*, button::*, badge::*, modal::*, input::*, select::*};
 
 #[component]
 pub fn Automations() -> impl IntoView {
     let (workflows, set_workflows) = create_signal(vec![
-        Workflow { id: "1", name: "Welcome Sequence", description: "Email series for new leads", status: "active", runs: 1247, last_run: "5 min ago", trigger: "New contact created" },
-        Workflow { id: "2", name: "Deal Stage Notifications", description: "Slack alerts on deal changes", status: "active", runs: 342, last_run: "1 hour ago", trigger: "Deal stage updated" },
-        Workflow { id: "3", name: "Weekly Brain Review", description: "Reminder to process inbox", status: "active", runs: 52, last_run: "3 days ago", trigger: "Schedule (Fridays 10am)" },
-        Workflow { id: "4", name: "Invoice Follow-up", description: "Auto-remind unpaid invoices", status: "paused", runs: 89, last_run: "2 weeks ago", trigger: "Invoice overdue 7 days" },
-        Workflow { id: "5", name: "Lead Enrichment", description: "Auto-enrich new leads from Clearbit", status: "active", runs: 567, last_run: "10 min ago", trigger: "New contact created" },
+        Workflow {
+            id: "1",
+            name: "Welcome Sequence",
+            description: "Email series for new leads",
+            status: "active",
+            runs: 1247,
+            last_run: "5 min ago",
+            trigger: "New contact created",
+        },
+        Workflow {
+            id: "2",
+            name: "Deal Stage Notifications",
+            description: "Slack alerts on deal changes",
+            status: "active",
+            runs: 342,
+            last_run: "1 hour ago",
+            trigger: "Deal stage updated",
+        },
+        Workflow {
+            id: "3",
+            name: "Weekly Brain Review",
+            description: "Reminder to process inbox",
+            status: "active",
+            runs: 52,
+            last_run: "3 days ago",
+            trigger: "Schedule (Fridays 10am)",
+        },
+        Workflow {
+            id: "4",
+            name: "Invoice Follow-up",
+            description: "Auto-remind unpaid invoices",
+            status: "paused",
+            runs: 89,
+            last_run: "2 weeks ago",
+            trigger: "Invoice overdue 7 days",
+        },
+        Workflow {
+            id: "5",
+            name: "Lead Enrichment",
+            description: "Auto-enrich new leads from Clearbit",
+            status: "active",
+            runs: 567,
+            last_run: "10 min ago",
+            trigger: "New contact created",
+        },
     ]);
-    
+
     let (show_builder, set_show_builder) = create_signal(false);
 
     view! {
@@ -30,7 +70,7 @@ pub fn Automations() -> impl IntoView {
                     </button>
                 </div>
             </div>
-            
+
             <div class="workflows-grid">
                 {workflows.get().into_iter().map(|w| {
                     view! { <WorkflowCard workflow=w/> }
@@ -59,7 +99,7 @@ fn WorkflowCard(workflow: Workflow) -> impl IntoView {
         "draft" => "default",
         _ => "default",
     };
-    
+
     view! {
         <div class="workflow-card">
             <div class="workflow-header">
@@ -69,7 +109,7 @@ fn WorkflowCard(workflow: Workflow) -> impl IntoView {
                 </div>
                 <Badge variant=status_color>{workflow.status}</Badge>
             </div>
-            
+
             <div class="workflow-meta">
                 <div class="meta-item">
                     <span class="meta-label">"Runs"</span>
@@ -84,7 +124,7 @@ fn WorkflowCard(workflow: Workflow) -> impl IntoView {
                     <span class="meta-value">{workflow.trigger}</span>
                 </div>
             </div>
-            
+
             <div class="workflow-actions">
                 <button class="btn btn-ghost btn-sm">"View Runs"</button>
                 <button class="btn btn-ghost btn-sm">"Edit"</button>

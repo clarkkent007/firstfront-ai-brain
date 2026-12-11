@@ -1,8 +1,8 @@
 use crate::config::TenantConfig;
-use crate::traits::TenantContext;
 use crate::error::CoreError;
-use std::sync::Arc;
+use crate::traits::TenantContext;
 use dashmap::DashMap;
+use std::sync::Arc;
 use uuid::Uuid;
 
 pub struct TenantManager {
@@ -29,7 +29,8 @@ impl TenantManager {
             format!("{:?}", config.tenant.plan).to_lowercase(),
         );
         let data = Arc::new(TenantData { config, context });
-        self.tenants.insert(data.config.tenant.id.clone(), data.clone());
+        self.tenants
+            .insert(data.config.tenant.id.clone(), data.clone());
         Ok(data)
     }
 
@@ -81,7 +82,9 @@ impl Default for TenantManager {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::config::{TenantConfig, TenantInfo, PlanTier, ProviderConfig, FeatureFlags, ResourceLimits};
+    use crate::config::{
+        FeatureFlags, PlanTier, ProviderConfig, ResourceLimits, TenantConfig, TenantInfo,
+    };
 
     fn test_config() -> TenantConfig {
         TenantConfig {
