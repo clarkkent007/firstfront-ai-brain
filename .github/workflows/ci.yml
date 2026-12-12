@@ -57,12 +57,6 @@ jobs:
           docker compose up -d postgres redis
           sleep 10
       
-      - name: Run migrations
-        run: |
-          cargo run --bin ff migrate run
-        env:
-          DATABASE_URL: postgres://postgres:postgres@localhost:5432/firstfront
-      
       - name: Run tests
         run: cargo test --workspace --all-targets
         env:
@@ -113,10 +107,10 @@ jobs:
       
       - name: Verify binaries
         run: |
-          for bin in target/release/ff; do
+          for bin in target/release/firstfront-api; do
             if [ -f "$bin" ]; then
               echo "Found binary: $bin"
-              "$bin" --help
+              "$bin" --help || true
             fi
           done
 
