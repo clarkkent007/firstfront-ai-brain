@@ -1,8 +1,9 @@
+use crate::error::CoreError;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use uuid::Uuid;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct TenantConfig {
     pub tenant: TenantInfo,
     pub providers: ProviderConfig,
@@ -10,7 +11,19 @@ pub struct TenantConfig {
     pub limits: ResourceLimits,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+impl TenantConfig {
+    pub fn validate(&self) -> Result<(), CoreError> {
+        if self.tenant.id.is_empty() {
+            return Err(CoreError::String("tenant.id is required".to_string()));
+        }
+        if self.tenant.name.is_empty() {
+            return Err(CoreError::String("tenant.name is required".to_string()));
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct TenantInfo {
     pub id: String,
     pub name: String,
@@ -21,9 +34,10 @@ pub struct TenantInfo {
     pub locale: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum PlanTier {
+    #[default]
     Free,
     Starter,
     Pro,
@@ -47,6 +61,25 @@ pub struct ProviderConfig {
     pub git: GitProviderConfig,
 }
 
+impl Default for ProviderConfig {
+    fn default() -> Self {
+        ProviderConfig {
+            auth: AuthProviderConfig::default(),
+            database: DatabaseProviderConfig::default(),
+            vector: VectorProviderConfig::default(),
+            llm: LLMProviderConfig::default(),
+            voice: VoiceProviderConfig::default(),
+            email: EmailProviderConfig::default(),
+            sms: SMSProviderConfig::default(),
+            automation: AutomationProviderConfig::default(),
+            storage: StorageProviderConfig::default(),
+            calendar: CalendarProviderConfig::default(),
+            billing: BillingProviderConfig::default(),
+            git: GitProviderConfig::default(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "type", content = "config")]
 pub enum AuthProviderConfig {
@@ -56,7 +89,13 @@ pub enum AuthProviderConfig {
     Custom(CustomProviderConfig),
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+impl Default for AuthProviderConfig {
+    fn default() -> Self {
+        AuthProviderConfig::Authentik(AuthentikConfig::default())
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct AuthentikConfig {
     pub base_url: String,
     pub client_id: String,
@@ -64,14 +103,14 @@ pub struct AuthentikConfig {
     pub realm: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct ClerkConfig {
     pub publishable_key: String,
     pub secret_key: String,
     pub api_url: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct SupabaseAuthConfig {
     pub url: String,
     pub anon_key: String,
@@ -88,7 +127,13 @@ pub enum DatabaseProviderConfig {
     Custom(CustomProviderConfig),
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+impl Default for DatabaseProviderConfig {
+    fn default() -> Self {
+        DatabaseProviderConfig::PostgresLocal(PostgresConfig::default())
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct PostgresConfig {
     pub host: String,
     pub port: u16,
@@ -99,21 +144,21 @@ pub struct PostgresConfig {
     pub max_connections: Option<u32>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct NeonConfig {
     pub connection_string: String,
     pub project_id: String,
     pub branch: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct SupabaseDBConfig {
     pub url: String,
     pub service_role_key: String,
     pub pooler_url: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct PlanetScaleConfig {
     pub host: String,
     pub username: String,
@@ -131,14 +176,20 @@ pub enum VectorProviderConfig {
     Custom(CustomProviderConfig),
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+impl Default for VectorProviderConfig {
+    fn default() -> Self {
+        VectorProviderConfig::PgVector(PgVectorConfig::default())
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct PgVectorConfig {
     pub connection_string: String,
     pub dimensions: usize,
     pub index_type: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct PineconeConfig {
     pub api_key: String,
     pub environment: String,
@@ -146,14 +197,14 @@ pub struct PineconeConfig {
     pub namespace: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct WeaviateConfig {
     pub url: String,
     pub api_key: Option<String>,
     pub class_name: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct QdrantConfig {
     pub url: String,
     pub api_key: Option<String>,
@@ -170,7 +221,13 @@ pub enum LLMProviderConfig {
     Custom(CustomProviderConfig),
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+impl Default for LLMProviderConfig {
+    fn default() -> Self {
+        LLMProviderConfig::Ollama(OllamaConfig::default())
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct OllamaConfig {
     pub base_url: String,
     pub model: String,
@@ -180,7 +237,7 @@ pub struct OllamaConfig {
     pub num_thread: Option<u32>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct OpenAIConfig {
     pub api_key: String,
     pub base_url: Option<String>,
@@ -189,7 +246,7 @@ pub struct OpenAIConfig {
     pub timeout_secs: Option<u64>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct AnthropicConfig {
     pub api_key: String,
     pub base_url: Option<String>,
@@ -198,7 +255,7 @@ pub struct AnthropicConfig {
     pub max_tokens: Option<u32>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct VLLMConfig {
     pub base_url: String,
     pub model: String,
@@ -215,7 +272,13 @@ pub enum VoiceProviderConfig {
     Custom(CustomProviderConfig),
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+impl Default for VoiceProviderConfig {
+    fn default() -> Self {
+        VoiceProviderConfig::FasterWhisper(FasterWhisperConfig::default())
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct FasterWhisperConfig {
     pub model_size: String,
     pub device: String,
@@ -227,7 +290,7 @@ pub struct FasterWhisperConfig {
     pub port: u16,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct OpenAIWhisperConfig {
     pub api_key: String,
     pub model: String,
@@ -237,7 +300,7 @@ pub struct OpenAIWhisperConfig {
     pub temperature: Option<f32>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct DeepgramConfig {
     pub api_key: String,
     pub model: String,
@@ -254,10 +317,15 @@ pub enum EmailProviderConfig {
     SendGrid(SendGridConfig),
     SES(SESConfig),
     SMTP(SMTPConfig),
-    Custom(CustomProviderConfig),
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+impl Default for EmailProviderConfig {
+    fn default() -> Self {
+        EmailProviderConfig::Postal(PostalConfig::default())
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct PostalConfig {
     pub base_url: String,
     pub api_key: String,
@@ -265,21 +333,21 @@ pub struct PostalConfig {
     pub default_from_name: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct ResendConfig {
     pub api_key: String,
     pub default_from: String,
     pub default_from_name: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct SendGridConfig {
     pub api_key: String,
     pub default_from: String,
     pub default_from_name: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct SESConfig {
     pub region: String,
     pub access_key_id: String,
@@ -288,7 +356,7 @@ pub struct SESConfig {
     pub default_from_name: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct SMTPConfig {
     pub host: String,
     pub port: u16,
@@ -309,14 +377,20 @@ pub enum SMSProviderConfig {
     Custom(CustomProviderConfig),
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+impl Default for SMSProviderConfig {
+    fn default() -> Self {
+        SMSProviderConfig::Gammu(GammuConfig::default())
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct GammuConfig {
     pub device_path: String,
     pub phone_number: String,
     pub smsc_number: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct TwilioConfig {
     pub account_sid: String,
     pub auth_token: String,
@@ -324,14 +398,14 @@ pub struct TwilioConfig {
     pub messaging_service_sid: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct PlivoConfig {
     pub auth_id: String,
     pub auth_token: String,
     pub from_number: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct TelnyxConfig {
     pub api_key: String,
     pub from_number: String,
@@ -347,21 +421,27 @@ pub enum AutomationProviderConfig {
     Custom(CustomProviderConfig),
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+impl Default for AutomationProviderConfig {
+    fn default() -> Self {
+        AutomationProviderConfig::Windmill(WindmillConfig::default())
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct WindmillConfig {
     pub base_url: String,
     pub workspace: String,
     pub token: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct N8NConfig {
     pub base_url: String,
     pub api_key: String,
     pub webhook_base_url: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct TemporalConfig {
     pub namespace: String,
     pub server_url: String,
@@ -380,7 +460,13 @@ pub enum StorageProviderConfig {
     Custom(CustomProviderConfig),
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+impl Default for StorageProviderConfig {
+    fn default() -> Self {
+        StorageProviderConfig::MinIO(MinIOConfig::default())
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct MinIOConfig {
     pub endpoint: String,
     pub access_key: String,
@@ -390,7 +476,7 @@ pub struct MinIOConfig {
     pub secure: bool,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct S3Config {
     pub region: String,
     pub access_key_id: String,
@@ -399,7 +485,7 @@ pub struct S3Config {
     pub endpoint: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct R2Config {
     pub account_id: String,
     pub access_key_id: String,
@@ -407,14 +493,14 @@ pub struct R2Config {
     pub bucket: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct GCSConfig {
     pub project_id: String,
     pub credentials_json: String,
     pub bucket: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct GarageConfig {
     pub endpoint: String,
     pub access_key: String,
@@ -432,7 +518,13 @@ pub enum CalendarProviderConfig {
     Custom(CustomProviderConfig),
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+impl Default for CalendarProviderConfig {
+    fn default() -> Self {
+        CalendarProviderConfig::CalDAV(CalDAVConfig::default())
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct CalDAVConfig {
     pub url: String,
     pub username: String,
@@ -440,21 +532,21 @@ pub struct CalDAVConfig {
     pub calendar_id: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct CalComConfig {
     pub api_key: String,
     pub base_url: Option<String>,
     pub default_calendar_id: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct NylasConfig {
     pub api_key: String,
     pub grant_id: String,
     pub default_calendar_id: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct GoogleCalendarConfig {
     pub client_id: String,
     pub client_secret: String,
@@ -471,7 +563,13 @@ pub enum BillingProviderConfig {
     Custom(CustomProviderConfig),
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+impl Default for BillingProviderConfig {
+    fn default() -> Self {
+        BillingProviderConfig::Stripe(StripeConfig::default())
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct StripeConfig {
     pub secret_key: String,
     pub publishable_key: String,
@@ -479,7 +577,7 @@ pub struct StripeConfig {
     pub api_version: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct KillBillConfig {
     pub url: String,
     pub username: String,
@@ -488,7 +586,7 @@ pub struct KillBillConfig {
     pub tenant: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct LagoConfig {
     pub api_key: String,
     pub base_url: Option<String>,
@@ -504,7 +602,13 @@ pub enum GitProviderConfig {
     Custom(CustomProviderConfig),
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+impl Default for GitProviderConfig {
+    fn default() -> Self {
+        GitProviderConfig::Gitea(GiteaConfig::default())
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct GiteaConfig {
     pub base_url: String,
     pub token: String,
@@ -512,7 +616,7 @@ pub struct GiteaConfig {
     pub organization: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct GitHubConfig {
     pub token: String,
     pub owner: String,
@@ -520,7 +624,7 @@ pub struct GitHubConfig {
     pub branch: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct GitLabConfig {
     pub base_url: String,
     pub token: String,
@@ -528,18 +632,12 @@ pub struct GitLabConfig {
     pub branch: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct ForgejoConfig {
     pub base_url: String,
     pub token: String,
     pub username: String,
     pub organization: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct CustomProviderConfig {
-    pub name: String,
-    pub config: HashMap<String, serde_json::Value>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -558,7 +656,7 @@ pub struct FeatureFlags {
     pub webhooks: bool,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct ResourceLimits {
     pub max_users: Option<u32>,
     pub max_contacts: Option<u32>,
@@ -570,43 +668,8 @@ pub struct ResourceLimits {
     pub max_sms_per_month: Option<u64>,
 }
 
-impl Default for ResourceLimits {
-    fn default() -> Self {
-        Self {
-            max_users: Some(5),
-            max_contacts: Some(1000),
-            max_automations: Some(10),
-            max_storage_gb: Some(1),
-            max_api_calls_per_month: Some(10000),
-            max_voice_minutes_per_month: Some(60),
-            max_emails_per_month: Some(5000),
-            max_sms_per_month: Some(100),
-        }
-    }
-}
-
-impl TenantConfig {
-    pub fn from_file(path: &str) -> Result<Self, config::ConfigError> {
-        let settings = config::Config::builder()
-            .add_source(config::File::with_name(path))
-            .add_source(config::Environment::with_prefix("FF").separator("__"))
-            .build()?;
-        settings.try_deserialize()
-    }
-
-    pub fn validate(&self) -> Result<(), String> {
-        if self.tenant.id.is_empty() {
-            return Err("Tenant ID is required".to_string());
-        }
-        if self.tenant.name.is_empty() {
-            return Err("Tenant name is required".to_string());
-        }
-        Ok(())
-    }
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ProviderRegistryConfig {
-    pub default_providers: ProviderConfig,
-    pub provider_overrides: HashMap<String, ProviderConfig>,
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct CustomProviderConfig {
+    pub name: String,
+    pub config: HashMap<String, serde_json::Value>,
 }

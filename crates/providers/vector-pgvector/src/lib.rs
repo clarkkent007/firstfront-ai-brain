@@ -1,4 +1,5 @@
 use async_trait::async_trait;
+use firstfront_core::chrono::Utc;
 use firstfront_core::config::PgVectorConfig;
 use firstfront_core::uuid::Uuid;
 use firstfront_core::{
@@ -311,7 +312,7 @@ mod tests {
             vector: vec![0.1; 384],
             metadata: std::collections::HashMap::new(),
             document: Some("Test document".to_string()),
-            created_at: chrono::Utc::now(),
+            created_at: Utc::now(),
         }];
 
         provider.upsert(vectors, &tenant).await.unwrap();

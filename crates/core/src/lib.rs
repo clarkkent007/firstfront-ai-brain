@@ -10,7 +10,8 @@ pub use chrono;
 pub use uuid;
 
 pub use config::{
-    FeatureFlags, PlanTier, ProviderConfig, ResourceLimits, TenantConfig, TenantInfo,
+    AuthProviderConfig, FeatureFlags, PlanTier, ProviderConfig, ResourceLimits, TenantConfig,
+    TenantInfo,
 };
 pub use error::{CoreError, Result};
 pub use registry::ProviderRegistry;
@@ -39,19 +40,19 @@ pub use traits::{
 pub mod prelude {
     pub use crate::{
         Address, Attendee, AttendeeResponseStatus, AttendeeStatus, AudioData, AudioFormat,
-        AuthClaims, AuthProvider, AutomationProvider, AvailabilitySlot, BankAccountDetails,
-        BillingProvider, Booking, BookingRequest, BookingStatus, CalendarEvent, CalendarProvider,
-        CardDetails, ChatChoice, ChatChoiceChunk, ChatMessage, ChatMessageDelta, ChatRequest,
-        ChatResponse, ChatResponseChunk, CoreError, Customer, CustomerUpdate, Database,
-        EmailAddress, EmailAttachment, EmailEvent, EmailEventType, EmailMessage, EmailProvider,
-        EmailResult, EmailStatus, EmailTemplate, EventStatus, EventTransparency, ExecutionStatus,
-        FeatureFlags, FilterCondition, FilterOperator, FunctionCall, FunctionDefinition, GitAuthor,
-        GitCommit, GitFile, GitMergeResult, GitProvider, GitRepo, IncomingSMS, Invoice,
-        InvoiceItem, InvoiceRequest, InvoiceStatus, LLMProvider, MessageRole, MetadataFilter,
-        ModelInfo, PaymentMethod, PaymentMethodRequest, PaymentType, PlanTier, ProviderConfig,
-        ProviderRegistry, ProviderResult, RecurrenceFrequency, RecurrenceRule, Reminder,
-        ReminderMethod, ResourceLimits, RetryPolicy, SMSMessage, SMSProvider, SMSResult, SMSStatus,
-        SMSStatusResponse, SearchResult, StepExecution, StorageObject, StorageProvider,
+        AuthClaims, AuthProvider, AuthProviderConfig, AutomationProvider, AvailabilitySlot,
+        BankAccountDetails, BillingProvider, Booking, BookingRequest, BookingStatus, CalendarEvent,
+        CalendarProvider, CardDetails, ChatChoice, ChatChoiceChunk, ChatMessage, ChatMessageDelta,
+        ChatRequest, ChatResponse, ChatResponseChunk, CoreError, Customer, CustomerUpdate,
+        Database, EmailAddress, EmailAttachment, EmailEvent, EmailEventType, EmailMessage,
+        EmailProvider, EmailResult, EmailStatus, EmailTemplate, EventStatus, EventTransparency,
+        ExecutionStatus, FeatureFlags, FilterCondition, FilterOperator, FunctionCall,
+        FunctionDefinition, GitAuthor, GitCommit, GitFile, GitMergeResult, GitProvider, GitRepo,
+        IncomingSMS, Invoice, InvoiceItem, InvoiceRequest, InvoiceStatus, LLMProvider, MessageRole,
+        MetadataFilter, ModelInfo, PaymentMethod, PaymentMethodRequest, PaymentType, PlanTier,
+        ProviderConfig, ProviderRegistry, ProviderResult, RecurrenceFrequency, RecurrenceRule,
+        Reminder, ReminderMethod, ResourceLimits, RetryPolicy, SMSMessage, SMSProvider, SMSResult,
+        SMSStatus, SMSStatusResponse, SearchResult, StepExecution, StorageObject, StorageProvider,
         StreamChatResponse, StreamTranscription, Subscription, SubscriptionItem,
         SubscriptionRequest, SubscriptionStatus, SubscriptionUpdate, TenantConfig, TenantContext,
         TenantData, TenantInfo, TenantManager, TokenPair, Tool, ToolCall, ToolChoice,
