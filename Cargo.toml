@@ -46,31 +46,6 @@ members = [
     
 ]
 
-[audit]
-# Allowlisted advisories - transitive dependencies that cannot be easily upgraded
-allow = [
-    { advisory = "RUSTSEC-2023-0071", reason = "rsa - transitive dep, no fix available" },
-    { advisory = "RUSTSEC-2024-0370", reason = "proc-macro-error - unmaintained transitive dep" },
-    { advisory = "RUSTSEC-2024-0421", reason = "idna - transitive dep from reqwest" },
-    { advisory = "RUSTSEC-2025-0001", reason = "gix-worktree-state - transitive dep from gix" },
-    { advisory = "RUSTSEC-2025-0021", reason = "gix-features - transitive dep from gix" },
-    { advisory = "RUSTSEC-2025-0134", reason = "rustls-pemfile - unmaintained transitive dep" },
-    { advisory = "RUSTSEC-2025-0140", reason = "gix-date - transitive dep from gix" },
-    { advisory = "RUSTSEC-2026-0098", reason = "rustls-webpki - transitive dep, upgrade in progress" },
-    { advisory = "RUSTSEC-2026-0099", reason = "rustls-webpki - transitive dep, upgrade in progress" },
-    { advisory = "RUSTSEC-2026-0104", reason = "rustls-webpki - transitive dep, upgrade in progress" },
-    { advisory = "RUSTSEC-2026-0258", reason = "h2 - transitive dep from reqwest/hyper" },
-    { advisory = "RUSTSEC-2026-0306", reason = "faster-hex - pending upgrade" },
-    { advisory = "RUSTSEC-2026-0346", reason = "rustls - transitive dep, upgrade in progress" },
-    { advisory = "RUSTSEC-2026-0349", reason = "rustls - transitive dep, upgrade in progress" },
-    { advisory = "RUSTSEC-2026-0381", reason = "webpki-roots - transitive dep, upgrade in progress" },
-    { advisory = "RUSTSEC-2026-0382", reason = "rustls-webpki - transitive dep, upgrade in progress" },
-    { advisory = "RUSTSEC-2026-0387", reason = "crypto-bigint - transitive dep from rustls" },
-    { advisory = "RUSTSEC-2026-0459", reason = "libsqlite3-sys - transitive dep, not used (postgres only)" },
-    { advisory = "RUSTSEC-2026-0543", reason = "chrono - unmaintained, no alternative yet" },
-    { advisory = "RUSTSEC-2026-0620", reason = "curve25519-dalek - transitive dep from rustls" },
-]
-
 [workspace.dependencies]
 # Core
 tokio = { version = "1.38", features = ["full"] }
