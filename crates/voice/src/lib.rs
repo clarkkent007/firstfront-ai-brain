@@ -5,17 +5,16 @@ use firstfront_core::{
 };
 use firstfront_voice_faster_whisper::FasterWhisperProvider;
 use std::sync::Arc;
-use std::time::Duration;
 use tokio::sync::mpsc;
 
 pub struct VoiceCapture {
     voice_provider: Arc<FasterWhisperProvider>,
-    brain: Arc<BusinessBrain>,
-    audio_sender: Option<mpsc::Sender<AudioChunk>>,
-    audio_receiver: Option<mpsc::Receiver<AudioChunk>>,
+    _brain: Arc<BusinessBrain>,
+    _audio_sender: Option<mpsc::Sender<AudioChunk>>,
+    _audio_receiver: Option<mpsc::Receiver<AudioChunk>>,
     is_recording: bool,
-    sample_rate: u32,
-    channels: u16,
+    _sample_rate: u32,
+    _channels: u16,
     buffer: BytesMut,
 }
 
@@ -29,18 +28,18 @@ pub struct AudioChunk {
 impl VoiceCapture {
     pub async fn new(
         voice_provider: Arc<FasterWhisperProvider>,
-        brain: Arc<BusinessBrain>,
+        _brain: Arc<BusinessBrain>,
     ) -> ProviderResult<Self> {
         let (tx, rx) = mpsc::channel(100);
 
         Ok(Self {
             voice_provider,
-            brain,
-            audio_sender: Some(tx),
-            audio_receiver: Some(rx),
+            _brain,
+            _audio_sender: Some(tx),
+            _audio_receiver: Some(rx),
             is_recording: false,
-            sample_rate: 16000,
-            channels: 1,
+            _sample_rate: 16000,
+            _channels: 1,
             buffer: BytesMut::new(),
         })
     }
@@ -87,9 +86,7 @@ impl VoiceCapture {
         file_path: &str,
         _tenant: &TenantContext,
     ) -> ProviderResult<TranscriptionResult> {
-        let audio_data = tokio::fs::read(file_path)
-            .await
-            .map_err(|e| CoreError::Io(e))?;
+        let audio_data = tokio::fs::read(file_path).await.map_err(CoreError::Io)?;
 
         let result = self
             .voice_provider

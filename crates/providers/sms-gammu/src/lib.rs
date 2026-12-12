@@ -1,3 +1,4 @@
+#![allow(unused_imports, dead_code)]
 use async_trait::async_trait;
 use firstfront_core::config::GammuConfig;
 use firstfront_core::{
@@ -186,9 +187,9 @@ mod tests {
             smsc_number: None,
         };
 
-        let provider = GammuProvider::new(&config).await.unwrap();
+        let _provider = GammuProvider::new(&config).await.unwrap();
 
-        let message = SMSMessage {
+        let _message = SMSMessage {
             to: "+15559876543".to_string(),
             from: None,
             body: "Test message".to_string(),
@@ -197,6 +198,6 @@ mod tests {
         };
 
         // This would fail without a real modem
-        // let result = provider.send(message, &TenantContext::new("test".to_string(), "Test".to_string(), "pro".to_string())).await;
+        // let result = _provider.send(_message, &TenantContext::new("test".to_string(), "Test".to_string(), "pro".to_string())).await;
     }
 }

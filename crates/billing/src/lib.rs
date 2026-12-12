@@ -1,10 +1,9 @@
 use firstfront_core::{
-    BillingProvider, CoreError, Customer, CustomerUpdate, Invoice, InvoiceRequest, PaymentMethod,
-    PaymentMethodRequest, ProviderResult, Subscription, SubscriptionRequest, SubscriptionUpdate,
-    TenantContext,
+    CoreError, Customer, Invoice, InvoiceRequest, ProviderResult, Subscription,
+    SubscriptionRequest, TenantContext,
 };
-use std::sync::Arc;
 
+#[derive(Default)]
 pub struct BillingModule;
 
 impl BillingModule {

@@ -1,5 +1,5 @@
 use firstfront_core::{
-    CoreError, EmailMessage, EmailProvider, ProviderResult, SMSMessage, SMSProvider, TenantContext,
+    EmailMessage, EmailProvider, ProviderResult, SMSMessage, SMSProvider, TenantContext,
 };
 use firstfront_email_postal::PostalProvider;
 use firstfront_sms_gammu::GammuProvider;

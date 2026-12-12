@@ -1,9 +1,9 @@
 use firstfront_core::{
-    AutomationProvider, CoreError, ProviderResult, TenantContext, Webhook, WebhookConfig, Workflow,
-    WorkflowDefinition, WorkflowExecution,
+    CoreError, ProviderResult, TenantContext, Webhook, WebhookConfig, Workflow, WorkflowDefinition,
+    WorkflowExecution,
 };
-use std::sync::Arc;
 
+#[derive(Default)]
 pub struct AutomationModule;
 
 impl AutomationModule {

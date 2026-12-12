@@ -1,16 +1,12 @@
-use async_trait::async_trait;
-use firstfront_core::{
-    GitCommit, GitFile, GitMergeResult, GitProvider, GitRepo, ProviderResult, TenantContext,
-};
-use std::sync::Arc;
+use firstfront_core::{GitCommit, GitFile, GitProvider, GitRepo, ProviderResult, TenantContext};
 
 pub struct GitSyncModule {
-    git: Arc<dyn GitProvider>,
+    _git: std::sync::Arc<dyn GitProvider>,
 }
 
 impl GitSyncModule {
-    pub fn new(git: Arc<dyn GitProvider>) -> Self {
-        Self { git }
+    pub fn new(_git: std::sync::Arc<dyn GitProvider>) -> Self {
+        Self { _git }
     }
 
     pub async fn sync_brain(

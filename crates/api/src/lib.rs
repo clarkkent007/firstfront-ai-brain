@@ -1,13 +1,11 @@
 use axum::response::Json as JsonResponse;
 use axum::{
-    extract::{Json, Path, State},
-    http::StatusCode,
+    extract::{Json, State},
     routing::{get, post, Router},
 };
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
-use tokio::sync::RwLock;
 use uuid::Uuid;
 
 #[derive(Clone)]

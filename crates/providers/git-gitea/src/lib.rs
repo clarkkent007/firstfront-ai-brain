@@ -1,3 +1,4 @@
+#![allow(unused_imports, dead_code)]
 use async_trait::async_trait;
 use firstfront_core::{
     CoreError, GitAuthor, GitCommit, GitFile, GitMergeResult, GitProvider, GitRepo, ProviderResult,

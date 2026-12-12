@@ -1,3 +1,4 @@
+#![allow(unused_imports, dead_code)]
 use async_trait::async_trait;
 use firstfront_core::config::PostgresConfig;
 use firstfront_core::{CoreError, Database, ProviderResult, TenantContext};
@@ -24,9 +25,9 @@ impl PostgresProvider {
 
         let pool = PgPool::connect(&database_url)
             .await
-            .map_err(|e| CoreError::Database(e))?;
+            .map_err(CoreError::Database)?;
 
-        if let Some(max_conn) = config.max_connections {}
+        if let Some(_max_conn) = config.max_connections {}
 
         Ok(Self {
             pool: Some(pool),
@@ -61,7 +62,7 @@ impl Database for PostgresProvider {
                 .execute(pool)
                 .await
                 .map(|_| true)
-                .map_err(|e| CoreError::Database(e))
+                .map_err(CoreError::Database)
         } else {
             Ok(false)
         }
@@ -75,7 +76,7 @@ impl Database for PostgresProvider {
         let result = sqlx::query(query)
             .execute(pool)
             .await
-            .map_err(|e| CoreError::Database(e))?;
+            .map_err(CoreError::Database)?;
         Ok(result.rows_affected())
     }
 
@@ -90,7 +91,7 @@ impl Database for PostgresProvider {
         let row = sqlx::query_as::<_, T>(query)
             .fetch_optional(pool)
             .await
-            .map_err(|e| CoreError::Database(e))?;
+            .map_err(CoreError::Database)?;
         Ok(row)
     }
 
@@ -105,7 +106,7 @@ impl Database for PostgresProvider {
         let rows = sqlx::query_as::<_, T>(query)
             .fetch_all(pool)
             .await
-            .map_err(|e| CoreError::Database(e))?;
+            .map_err(CoreError::Database)?;
         Ok(rows)
     }
 

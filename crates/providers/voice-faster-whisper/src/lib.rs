@@ -1,3 +1,4 @@
+#![allow(unused_imports, dead_code)]
 use async_trait::async_trait;
 use firstfront_core::{
     AudioData, AudioFormat, CoreError, ProviderResult, StreamTranscription, TenantContext,
@@ -25,8 +26,8 @@ impl FasterWhisperProvider {
 impl VoiceProvider for FasterWhisperProvider {
     async fn transcribe(
         &self,
-        audio: &[u8],
-        format: AudioFormat,
+        _audio: &[u8],
+        _format: AudioFormat,
         _tenant: &TenantContext,
     ) -> ProviderResult<TranscriptionResult> {
         Ok(TranscriptionResult {

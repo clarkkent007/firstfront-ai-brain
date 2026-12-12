@@ -1,10 +1,8 @@
-use async_trait::async_trait;
 use firstfront_core::{
-    Booking, BookingRequest, CalendarEvent, CalendarProvider, CoreError, ProviderResult,
-    TenantContext,
+    Booking, BookingRequest, CalendarEvent, CoreError, ProviderResult, TenantContext,
 };
-use std::sync::Arc;
 
+#[derive(Default)]
 pub struct CalendarModule;
 
 impl CalendarModule {

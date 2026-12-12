@@ -1,19 +1,13 @@
-use async_trait::async_trait;
 use chrono::Utc;
 use firstfront_core::{
-    CoreError, GitCommit, GitFile, GitProvider, GitRepo, ProviderResult, TenantContext,
-    VectorRecord, VectorStore,
+    CoreError, GitProvider, ProviderResult, TenantContext, VectorRecord, VectorStore,
 };
-use firstfront_vector_pgvector::PgVectorProvider;
-use gix;
 use notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tokio::sync::RwLock;
-use uuid::Uuid;
 use walkdir::WalkDir;
 
 pub struct BusinessBrain {
@@ -86,7 +80,7 @@ impl BusinessBrain {
             if !layer_path.exists() {
                 tokio::fs::create_dir_all(&layer_path)
                     .await
-                    .map_err(|e| CoreError::Io(e))?;
+                    .map_err(CoreError::Io)?;
             }
 
             // Create README for each layer
@@ -105,7 +99,7 @@ impl BusinessBrain {
                 };
                 tokio::fs::write(readme_path, content)
                     .await
-                    .map_err(|e| CoreError::Io(e))?;
+                    .map_err(CoreError::Io)?;
             }
         }
 
@@ -178,8 +172,8 @@ impl BusinessBrain {
     }
 
     async fn process_change(
-        vector_store: &Arc<dyn VectorStore>,
-        git_provider: &Arc<dyn GitProvider>,
+        _vector_store: &Arc<dyn VectorStore>,
+        _git_provider: &Arc<dyn GitProvider>,
         brain_root: &Path,
         change: &BrainFileChange,
     ) -> ProviderResult<()> {
@@ -187,13 +181,13 @@ impl BusinessBrain {
 
         match change.change_type {
             FileChangeType::Created | FileChangeType::Modified => {
-                if file_path.exists() && file_path.extension().map_or(false, |ext| ext == "md") {
+                if file_path.exists() && file_path.extension().is_some_and(|ext| ext == "md") {
                     let content = tokio::fs::read_to_string(&file_path)
                         .await
-                        .map_err(|e| CoreError::Io(e))?;
+                        .map_err(CoreError::Io)?;
 
                     // Create vector record
-                    let record = VectorRecord {
+                    let _record = VectorRecord {
                         id: format!("brain:{}", change.path),
                         vector: vec![0.0; 384], // Placeholder - in production, use embeddings
                         metadata: {
@@ -232,7 +226,7 @@ impl BusinessBrain {
 
     pub async fn load_tenant_brain(
         &self,
-        tenant: &TenantContext,
+        _tenant: &TenantContext,
     ) -> ProviderResult<Vec<BrainLayer>> {
         let mut layers = Vec::new();
 
@@ -244,11 +238,11 @@ impl BusinessBrain {
 
             for entry in WalkDir::new(&layer_path).into_iter().filter_map(|e| e.ok()) {
                 if entry.file_type().is_file()
-                    && entry.path().extension().map_or(false, |ext| ext == "md")
+                    && entry.path().extension().is_some_and(|ext| ext == "md")
                 {
                     let content = tokio::fs::read_to_string(entry.path())
                         .await
-                        .map_err(|e| CoreError::Io(e))?;
+                        .map_err(CoreError::Io)?;
 
                     let relative_path = entry
                         .path()
@@ -257,8 +251,8 @@ impl BusinessBrain {
                         .to_string_lossy()
                         .to_string();
 
-                    let metadata = entry.metadata().map_err(|e| CoreError::Io(e.into()))?;
-                    let modified = metadata.modified().map_err(|e| CoreError::Io(e.into()))?;
+                    let metadata = entry.path().metadata().map_err(CoreError::Io)?;
+                    let modified = metadata.modified().map_err(CoreError::Io)?;
 
                     files.push(BrainFile {
                         path: relative_path,
@@ -345,14 +339,14 @@ impl BusinessBrain {
 
         tokio::fs::write(&file_path, brief_content)
             .await
-            .map_err(|e| CoreError::Io(e))?;
+            .map_err(CoreError::Io)?;
 
         Ok(filename)
     }
 
     pub async fn propose_correction(
         &self,
-        tenant: &TenantContext,
+        _tenant: &TenantContext,
         file_path: &str,
         old_content: &str,
         new_content: &str,
@@ -360,7 +354,7 @@ impl BusinessBrain {
         let full_path = self.brain_root.join(file_path);
         let current_content = tokio::fs::read_to_string(&full_path)
             .await
-            .map_err(|e| CoreError::Io(e))?;
+            .map_err(CoreError::Io)?;
 
         if current_content != old_content {
             return Err(CoreError::Internal(
@@ -381,7 +375,7 @@ impl BusinessBrain {
         let full_path = self.brain_root.join(&proposal.file_path);
         tokio::fs::write(&full_path, &proposal.new_content)
             .await
-            .map_err(|e| CoreError::Io(e))?;
+            .map_err(CoreError::Io)?;
 
         // File watcher will pick up the change and process it
         Ok(())

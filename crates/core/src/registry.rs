@@ -1,10 +1,8 @@
 use crate::config::*;
-use crate::error::CoreError;
 use crate::traits::*;
-use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
 use std::sync::Arc;
 
+#[derive(Default)]
 pub struct ProviderRegistry {
     pub auth: Option<Arc<dyn AuthProvider>>,
     pub vector: Option<Arc<dyn VectorStore>>,
@@ -21,19 +19,7 @@ pub struct ProviderRegistry {
 
 impl ProviderRegistry {
     pub fn new() -> Self {
-        Self {
-            auth: None,
-            vector: None,
-            llm: None,
-            voice: None,
-            email: None,
-            sms: None,
-            automation: None,
-            storage: None,
-            calendar: None,
-            billing: None,
-            git: None,
-        }
+        Self::default()
     }
 
     pub fn tenant_context(&self, _tenant_config: &TenantConfig) -> TenantContext {

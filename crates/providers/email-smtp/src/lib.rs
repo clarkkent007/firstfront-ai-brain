@@ -1,3 +1,4 @@
+#![allow(unused_imports, dead_code)]
 use firstfront_core::{ProviderResult, CoreError, TenantContext};
 use firstfront_core::config::*;
 use std::sync::Arc;

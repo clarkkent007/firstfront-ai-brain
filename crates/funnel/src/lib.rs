@@ -1,6 +1,6 @@
 use firstfront_core::{ProviderResult, TenantContext};
-use std::sync::Arc;
 
+#[derive(Default)]
 pub struct FunnelModule;
 
 impl FunnelModule {

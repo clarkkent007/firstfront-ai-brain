@@ -1,8 +1,7 @@
 use chrono::{DateTime, Utc};
-use firstfront_core::{CoreError, Database, ProviderResult, TenantContext};
+use firstfront_core::{CoreError, ProviderResult, TenantContext};
 use serde::{Deserialize, Serialize};
-use sqlx::{PgPool, Postgres, Row};
-use std::sync::Arc;
+use sqlx::PgPool;
 use uuid::Uuid;
 use validator::Validate;
 pub struct CrmModule {
@@ -137,7 +136,7 @@ impl CrmModule {
         .bind(serde_json::json!({}))
         .fetch_one(&self.pool)
         .await
-        .map_err(|e| CoreError::Database(e))?;
+        .map_err(CoreError::Database)?;
 
         Ok(contact)
     }
@@ -155,7 +154,7 @@ impl CrmModule {
             .bind(tenant_uuid)
             .fetch_optional(&self.pool)
             .await
-            .map_err(|e| CoreError::Database(e))?;
+            .map_err(CoreError::Database)?;
 
         Ok(contact)
     }
@@ -201,7 +200,7 @@ impl CrmModule {
         .bind(input.custom_fields)
         .fetch_one(&self.pool)
         .await
-        .map_err(|e| CoreError::Database(e))?;
+        .map_err(CoreError::Database)?;
 
         Ok(contact)
     }
@@ -215,7 +214,7 @@ impl CrmModule {
             .bind(tenant_uuid)
             .execute(&self.pool)
             .await
-            .map_err(|e| CoreError::Database(e))?;
+            .map_err(CoreError::Database)?;
 
         Ok(())
     }
@@ -237,7 +236,7 @@ impl CrmModule {
         .bind(offset)
         .fetch_all(&self.pool)
         .await
-        .map_err(|e| CoreError::Database(e))?;
+        .map_err(CoreError::Database)?;
 
         Ok(contacts)
     }
@@ -270,7 +269,7 @@ impl CrmModule {
         .bind(serde_json::json!({}))
         .fetch_one(&self.pool)
         .await
-        .map_err(|e| CoreError::Database(e))?;
+        .map_err(CoreError::Database)?;
 
         Ok(deal)
     }
@@ -284,7 +283,7 @@ impl CrmModule {
             .bind(tenant_uuid)
             .fetch_optional(&self.pool)
             .await
-            .map_err(|e| CoreError::Database(e))?;
+            .map_err(CoreError::Database)?;
 
         Ok(deal)
     }
@@ -308,7 +307,7 @@ impl CrmModule {
         .bind(probability)
         .fetch_one(&self.pool)
         .await
-        .map_err(|e| CoreError::Database(e))?;
+        .map_err(CoreError::Database)?;
 
         Ok(deal)
     }
@@ -333,7 +332,7 @@ impl CrmModule {
             .bind(offset)
             .fetch_all(&self.pool)
             .await
-            .map_err(|e| CoreError::Database(e))?;
+            .map_err(CoreError::Database)?;
 
             Ok(deals)
         } else {
@@ -345,7 +344,7 @@ impl CrmModule {
             .bind(offset)
             .fetch_all(&self.pool)
             .await
-            .map_err(|e| CoreError::Database(e))?;
+            .map_err(CoreError::Database)?;
 
             Ok(deals)
         }

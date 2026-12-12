@@ -1,5 +1,4 @@
 use firstfront_api::{create_router, AppState};
-use firstfront_brain::BusinessBrain;
 use firstfront_core::VectorStore;
 use std::sync::Arc;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};

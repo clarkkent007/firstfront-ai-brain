@@ -2,7 +2,6 @@ pub use crate::error::CoreError;
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use uuid::Uuid;
 
 pub type ProviderResult<T> = Result<T, CoreError>;
 
@@ -1184,8 +1183,8 @@ pub struct PaymentMethodRequest {
 pub enum PaymentType {
     Card,
     BankTransfer,
-    US_BankAccount,
-    SEPA_Debit,
+    UsBankAccount,
+    SepaDebit,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

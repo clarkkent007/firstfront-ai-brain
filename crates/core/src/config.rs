@@ -1,7 +1,6 @@
 use crate::error::CoreError;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use uuid::Uuid;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct TenantConfig {
@@ -45,7 +44,7 @@ pub enum PlanTier {
     Custom,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct ProviderConfig {
     pub auth: AuthProviderConfig,
     pub database: DatabaseProviderConfig,
@@ -59,25 +58,6 @@ pub struct ProviderConfig {
     pub calendar: CalendarProviderConfig,
     pub billing: BillingProviderConfig,
     pub git: GitProviderConfig,
-}
-
-impl Default for ProviderConfig {
-    fn default() -> Self {
-        ProviderConfig {
-            auth: AuthProviderConfig::default(),
-            database: DatabaseProviderConfig::default(),
-            vector: VectorProviderConfig::default(),
-            llm: LLMProviderConfig::default(),
-            voice: VoiceProviderConfig::default(),
-            email: EmailProviderConfig::default(),
-            sms: SMSProviderConfig::default(),
-            automation: AutomationProviderConfig::default(),
-            storage: StorageProviderConfig::default(),
-            calendar: CalendarProviderConfig::default(),
-            billing: BillingProviderConfig::default(),
-            git: GitProviderConfig::default(),
-        }
-    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

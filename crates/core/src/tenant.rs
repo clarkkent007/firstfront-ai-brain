@@ -2,9 +2,7 @@ use crate::config::TenantConfig;
 use crate::error::CoreError;
 use crate::traits::TenantContext;
 use dashmap::DashMap;
-use serde::{Deserialize, Serialize};
 use std::sync::Arc;
-use uuid::Uuid;
 
 pub struct TenantManager {
     tenants: DashMap<String, Arc<TenantData>>,
