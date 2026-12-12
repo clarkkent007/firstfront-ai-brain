@@ -1,6 +1,5 @@
 use async_trait::async_trait;
 use chrono::Utc;
-use serde::{Deserialize, Serialize};
 use firstfront_core::{
     CoreError, GitCommit, GitFile, GitProvider, GitRepo, ProviderResult, TenantContext,
     VectorRecord, VectorStore,
@@ -8,6 +7,7 @@ use firstfront_core::{
 use firstfront_vector_pgvector::PgVectorProvider;
 use gix;
 use notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher};
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::io;
 use std::path::{Path, PathBuf};

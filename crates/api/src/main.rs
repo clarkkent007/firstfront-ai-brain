@@ -18,7 +18,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let vector_provider = Arc::new(
         firstfront_vector_pgvector::PgVectorProvider::new(
             &firstfront_core::config::PgVectorConfig {
-                connection_string: "postgres://postgres:postgres@localhost:5432/firstfront".to_string(),
+                connection_string: "postgres://postgres:postgres@localhost:5432/firstfront"
+                    .to_string(),
                 dimensions: 384,
                 index_type: None,
             },
@@ -28,14 +29,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     ) as Arc<dyn VectorStore>;
 
     let git_provider = Arc::new(
-        firstfront_git_gitea::GiteaProvider::new(
-            &firstfront_core::config::GiteaConfig {
-                base_url: "http://localhost:3000".to_string(),
-                token: "".to_string(),
-                username: "firstfront".to_string(),
-                organization: None,
-            },
-        )
+        firstfront_git_gitea::GiteaProvider::new(&firstfront_core::config::GiteaConfig {
+            base_url: "http://localhost:3000".to_string(),
+            token: "".to_string(),
+            username: "firstfront".to_string(),
+            organization: None,
+        })
         .await
         .map_err(|e| Box::new(e) as Box<dyn std::error::Error>)?,
     );

@@ -63,7 +63,10 @@ impl VoiceCapture {
         Ok(())
     }
 
-    pub async fn stop_recording(&mut self, _tenant: &TenantContext) -> ProviderResult<TranscriptionResult> {
+    pub async fn stop_recording(
+        &mut self,
+        _tenant: &TenantContext,
+    ) -> ProviderResult<TranscriptionResult> {
         if !self.is_recording {
             return Err(CoreError::Internal("Not recording".into()));
         }
@@ -79,14 +82,22 @@ impl VoiceCapture {
         })
     }
 
-    pub async fn transcribe_file(&self, file_path: &str, _tenant: &TenantContext) -> ProviderResult<TranscriptionResult> {
+    pub async fn transcribe_file(
+        &self,
+        file_path: &str,
+        _tenant: &TenantContext,
+    ) -> ProviderResult<TranscriptionResult> {
         let audio_data = tokio::fs::read(file_path)
             .await
             .map_err(|e| CoreError::Io(e))?;
 
         let result = self
             .voice_provider
-            .transcribe(&audio_data, AudioFormat::Wav, &TenantContext::new("test".to_string(), "Test".to_string(), "pro".to_string()))
+            .transcribe(
+                &audio_data,
+                AudioFormat::Wav,
+                &TenantContext::new("test".to_string(), "Test".to_string(), "pro".to_string()),
+            )
             .await?;
 
         Ok(result)
@@ -122,6 +133,8 @@ impl VoiceService {
     }
 
     pub async fn process_audio_file(&self, path: &str) -> ProviderResult<TranscriptionResult> {
-        self.capture.transcribe_file(path, &self.tenant_context).await
+        self.capture
+            .transcribe_file(path, &self.tenant_context)
+            .await
     }
 }
