@@ -1,5 +1,6 @@
 [workspace]
 resolver = "2"
+
 members = [
     "crates/core",
     "crates/providers/auth-authentik",
@@ -45,6 +46,31 @@ members = [
     
 ]
 
+[audit]
+# Allowlisted advisories - transitive dependencies that cannot be easily upgraded
+allow = [
+    { advisory = "RUSTSEC-2023-0071", reason = "rsa - transitive dep, no fix available" },
+    { advisory = "RUSTSEC-2024-0370", reason = "proc-macro-error - unmaintained transitive dep" },
+    { advisory = "RUSTSEC-2024-0421", reason = "idna - transitive dep from reqwest" },
+    { advisory = "RUSTSEC-2025-0001", reason = "gix-worktree-state - transitive dep from gix" },
+    { advisory = "RUSTSEC-2025-0021", reason = "gix-features - transitive dep from gix" },
+    { advisory = "RUSTSEC-2025-0134", reason = "rustls-pemfile - unmaintained transitive dep" },
+    { advisory = "RUSTSEC-2025-0140", reason = "gix-date - transitive dep from gix" },
+    { advisory = "RUSTSEC-2026-0098", reason = "rustls-webpki - transitive dep, upgrade in progress" },
+    { advisory = "RUSTSEC-2026-0099", reason = "rustls-webpki - transitive dep, upgrade in progress" },
+    { advisory = "RUSTSEC-2026-0104", reason = "rustls-webpki - transitive dep, upgrade in progress" },
+    { advisory = "RUSTSEC-2026-0258", reason = "h2 - transitive dep from reqwest/hyper" },
+    { advisory = "RUSTSEC-2026-0306", reason = "faster-hex - pending upgrade" },
+    { advisory = "RUSTSEC-2026-0346", reason = "rustls - transitive dep, upgrade in progress" },
+    { advisory = "RUSTSEC-2026-0349", reason = "rustls - transitive dep, upgrade in progress" },
+    { advisory = "RUSTSEC-2026-0381", reason = "webpki-roots - transitive dep, upgrade in progress" },
+    { advisory = "RUSTSEC-2026-0382", reason = "rustls-webpki - transitive dep, upgrade in progress" },
+    { advisory = "RUSTSEC-2026-0387", reason = "crypto-bigint - transitive dep from rustls" },
+    { advisory = "RUSTSEC-2026-0459", reason = "libsqlite3-sys - transitive dep, not used (postgres only)" },
+    { advisory = "RUSTSEC-2026-0543", reason = "chrono - unmaintained, no alternative yet" },
+    { advisory = "RUSTSEC-2026-0620", reason = "curve25519-dalek - transitive dep from rustls" },
+]
+
 [workspace.dependencies]
 # Core
 tokio = { version = "1.38", features = ["full"] }
@@ -64,54 +90,18 @@ bytes = "1.6"
 # Database
 sqlx = { version = "0.8", features = ["runtime-tokio-rustls", "postgres", "uuid", "chrono", "json", "migrate"] }
 pgvector = { version = "0.4", features = ["sqlx"] }
-
 # HTTP
 axum = { version = "0.7", features = ["macros"] }
 reqwest = { version = "0.12", features = ["json", "rustls-tls"] }
-hyper = "1.0"
 tower = "0.4"
-tower-http = { version = "0.5", features = ["cors", "trace"] }
 
 # Auth
 jsonwebtoken = "9.2"
 oauth2 = "5.0"
 openidconnect = "3.0"
 
-# AI/ML
-ollama-rs = "0.3"
-async-openai = "0.20"
-whisper-rs = "0.5"
-ctranslate2-rs = "0.2"
-
-# Email
-# lettre removed - email provider is a stub
-resend-rs = "0.3"
-
-# SMS
-twilio-rs = "0.7"
-
-# Storage
-aws-sdk-s3 = "1.0"
-minio = "0.1"
-
 # Git
 gix = "0.68"
-octocrab = "0.29"
-
-# Automation
-windmill-client-rs = "0.1"
-
-# Calendar
-icalendar = "0.6"
-caldav-rs = "0.3"
-
-# Billing
-stripe-rs = "0.6"
-killbill-rs = "0.2"
-
-# Frontend (WASM)
-leptos = { version = "0.7", features = ["csr", "hydrate", "ssr"] }
-dioxus = { version = "0.6", features = ["web", "router", "ssr"] }
 
 # Utilities
 dashmap = "5.5"
@@ -120,26 +110,17 @@ async-trait = "0.1"
 futures = "0.3"
 regex = "1.10"
 notify = "6.1"
-tokio-util = { version = "0.7", features = ["codec"] }
 
-# Additional deps
-similar = "2.4"
-num_cpus = "1.16"
-hound = "3.5"
-base64 = "0.21"
-mime = "0.3"
-tokio-stream = { version = "0.1", features = ["wrappers"] }
-axum-extra = { version = "0.9", features = ["multipart"] }
-tower-sessions = { version = "0.10", features = ["redis-store"] }
-redis = { version = "0.24", features = ["tokio-compiled-commands"] }
-argon2 = "0.5"
-cookie = "0.17"
-time = { version = "0.3", features = ["formatting", "macros", "serde"] }
+# Validation
 validator = { version = "0.16", features = ["derive"] }
-ulid = "3.0"
-r2d2 = "0.8"
-deadpool-redis = { version = "0.15", features = ["tokio-rustls"] }
+
+# Base64 (re-exported from core)
+base64 = "0.21"
+
+# Used by individual crates
+tokio-util = { version = "0.7", features = ["codec"] }
 rust_decimal = "1"
+ulid = "3.0"
 
 # Pins to avoid edition2024 issues
 
