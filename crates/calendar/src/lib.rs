@@ -1,44 +1,40 @@
-use firstfront_calendar_caldav::CalDAVProvider;
+use async_trait::async_trait;
 use firstfront_core::{
     Booking, BookingRequest, CalendarEvent, CalendarProvider, CoreError, ProviderResult,
     TenantContext,
 };
 use std::sync::Arc;
 
-pub struct CalendarModule {
-    provider: Arc<CalDAVProvider>,
-}
+pub struct CalendarModule;
 
 impl CalendarModule {
-    pub fn new(provider: Arc<CalDAVProvider>) -> Self {
-        Self { provider }
+    pub fn new() -> Self {
+        Self
     }
 
     pub async fn create_event(
         &self,
-        event: CalendarEvent,
-        tenant: &TenantContext,
+        _event: CalendarEvent,
+        _tenant: &TenantContext,
     ) -> ProviderResult<CalendarEvent> {
-        self.provider.create_event(event, tenant).await
+        Err(CoreError::Calendar("Calendar not implemented".into()))
     }
 
     pub async fn get_availability(
         &self,
-        calendar_id: &str,
-        start: chrono::DateTime<chrono::Utc>,
-        end: chrono::DateTime<chrono::Utc>,
-        tenant: &TenantContext,
+        _calendar_id: &str,
+        _start: firstfront_core::chrono::DateTime<firstfront_core::chrono::Utc>,
+        _end: firstfront_core::chrono::DateTime<firstfront_core::chrono::Utc>,
+        _tenant: &TenantContext,
     ) -> ProviderResult<Vec<firstfront_core::AvailabilitySlot>> {
-        self.provider
-            .get_availability(calendar_id, start, end, tenant)
-            .await
+        Ok(vec![])
     }
 
     pub async fn create_booking(
         &self,
-        booking: BookingRequest,
-        tenant: &TenantContext,
+        _booking: BookingRequest,
+        _tenant: &TenantContext,
     ) -> ProviderResult<Booking> {
-        self.provider.create_booking(booking, tenant).await
+        Err(CoreError::Calendar("Calendar not implemented".into()))
     }
 }

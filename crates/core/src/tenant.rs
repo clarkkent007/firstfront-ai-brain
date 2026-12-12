@@ -2,6 +2,7 @@ use crate::config::TenantConfig;
 use crate::error::CoreError;
 use crate::traits::TenantContext;
 use dashmap::DashMap;
+use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use uuid::Uuid;
 
@@ -9,7 +10,7 @@ pub struct TenantManager {
     tenants: DashMap<String, Arc<TenantData>>,
 }
 
-struct TenantData {
+pub struct TenantData {
     config: TenantConfig,
     context: TenantContext,
 }
@@ -54,8 +55,8 @@ impl TenantManager {
                 config.tenant.name.clone(),
                 format!("{:?}", config.tenant.plan).to_lowercase(),
             );
-            entry.config = config;
-            entry.context = context;
+            let new_data = Arc::new(TenantData { config, context });
+            *entry = new_data;
             Ok(())
         } else {
             Err(CoreError::TenantNotFound(tenant_id.to_string()))

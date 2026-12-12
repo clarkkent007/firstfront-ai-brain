@@ -1,56 +1,51 @@
-use firstfront_automation_windmill::WindmillProvider;
 use firstfront_core::{
     AutomationProvider, CoreError, ProviderResult, TenantContext, Webhook, WebhookConfig, Workflow,
     WorkflowDefinition, WorkflowExecution,
 };
 use std::sync::Arc;
 
-pub struct AutomationModule {
-    provider: Arc<WindmillProvider>,
-}
+pub struct AutomationModule;
 
 impl AutomationModule {
-    pub fn new(provider: Arc<WindmillProvider>) -> Self {
-        Self { provider }
+    pub fn new() -> Self {
+        Self
     }
 
     pub async fn create_workflow(
         &self,
-        workflow: WorkflowDefinition,
-        tenant: &TenantContext,
+        _workflow: WorkflowDefinition,
+        _tenant: &TenantContext,
     ) -> ProviderResult<Workflow> {
-        self.provider.create_workflow(workflow, tenant).await
+        Err(CoreError::Automation("Automation not implemented".into()))
     }
 
     pub async fn get_workflow(
         &self,
-        id: &str,
-        tenant: &TenantContext,
+        _id: &str,
+        _tenant: &TenantContext,
     ) -> ProviderResult<Option<Workflow>> {
-        self.provider.get_workflow(id, tenant).await
+        Err(CoreError::Automation("Automation not implemented".into()))
     }
 
     pub async fn execute_workflow(
         &self,
-        id: &str,
-        input: serde_json::Value,
-        tenant: &TenantContext,
+        _id: &str,
+        _input: serde_json::Value,
+        _tenant: &TenantContext,
     ) -> ProviderResult<WorkflowExecution> {
-        self.provider.execute_workflow(id, input, tenant).await
+        Err(CoreError::Automation("Automation not implemented".into()))
     }
 
-    pub async fn list_workflows(&self, tenant: &TenantContext) -> ProviderResult<Vec<Workflow>> {
-        self.provider.list_workflows(tenant).await
+    pub async fn list_workflows(&self, _tenant: &TenantContext) -> ProviderResult<Vec<Workflow>> {
+        Ok(vec![])
     }
 
     pub async fn register_webhook(
         &self,
-        workflow_id: &str,
-        webhook: WebhookConfig,
-        tenant: &TenantContext,
+        _workflow_id: &str,
+        _webhook: WebhookConfig,
+        _tenant: &TenantContext,
     ) -> ProviderResult<Webhook> {
-        self.provider
-            .register_webhook(workflow_id, webhook, tenant)
-            .await
+        Err(CoreError::Automation("Automation not implemented".into()))
     }
 }

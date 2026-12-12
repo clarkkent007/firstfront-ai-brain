@@ -14,10 +14,12 @@ tokio = { workspace = true }
 async-trait = { workspace = true }
 tracing = { workspace = true }
 thiserror = { workspace = true }
-serde = { workspace = true }
-serde_json = { workspace = true }
+serde = { version = "1", features = ["derive"] }
+serde_derive = "1"
+serde_json = { version = "1" }
 uuid = { workspace = true }
 chrono = { workspace = true }
 notify = { workspace = true }
 gix = { workspace = true }
 walkdir = "2"
+# similar = { workspace = true }

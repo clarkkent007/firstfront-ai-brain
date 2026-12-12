@@ -42,8 +42,7 @@ members = [
     "crates/funnel",
     "crates/git-sync",
     "crates/api",
-    "crates/frontend",
-    "crates/cli",
+    
 ]
 
 [workspace.dependencies]
@@ -56,7 +55,7 @@ anyhow = "1.0"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 config = { version = "0.14", features = ["toml"] }
-clap = { version = "3.2", features = ["derive", "env"] }
+
 uuid = { version = "1.7", features = ["serde", "v4", "v7"] }
 chrono = { version = "0.4", features = ["serde"] }
 url = "2.5"
@@ -85,7 +84,7 @@ whisper-rs = "0.5"
 ctranslate2-rs = "0.2"
 
 # Email
-lettre = { version = "0.11", features = ["tokio1", "rustls"] }
+# lettre removed - email provider is a stub
 resend-rs = "0.3"
 
 # SMS
@@ -140,14 +139,10 @@ validator = { version = "0.16", features = ["derive"] }
 ulid = "3.0"
 r2d2 = "0.8"
 deadpool-redis = { version = "0.15", features = ["tokio-rustls"] }
-rust_decimal = "1.35"
+rust_decimal = "1"
 
 # Pins to avoid edition2024 issues
-deranged = "0.5.8"
-clap_lex = "0.2"
 
-[patch.crates-io]
-deranged = { path = "patches/deranged-0.5.8" }
 
 [profile.release]
 lto = "fat"

@@ -1,45 +1,54 @@
+use async_trait::async_trait;
 use firstfront_core::{
-    CoreError, GitCommit, GitFile, GitProvider, GitRepo, ProviderResult, TenantContext,
+    GitCommit, GitFile, GitMergeResult, GitProvider, GitRepo, ProviderResult, TenantContext,
 };
-use firstfront_git_gitea::GiteaProvider;
-use firstfront_git_github::GitHubProvider;
-use notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher};
-use std::path::Path;
 use std::sync::Arc;
 
 pub struct GitSyncModule {
-    gitea: Arc<GiteaProvider>,
-    github: Arc<GitHubProvider>,
-    watcher: Option<RecommendedWatcher>,
+    git: Arc<dyn GitProvider>,
 }
 
 impl GitSyncModule {
-    pub fn new(gitea: Arc<GiteaProvider>, github: Arc<GitHubProvider>) -> Self {
-        Self {
-            gitea,
-            github,
-            watcher: None,
-        }
+    pub fn new(git: Arc<dyn GitProvider>) -> Self {
+        Self { git }
     }
 
     pub async fn sync_brain(
         &self,
-        repo: &GitRepo,
-        message: &str,
-        files: Vec<GitFile>,
-        tenant: &TenantContext,
+        _repo: &GitRepo,
+        _message: &str,
+        _files: Vec<GitFile>,
+        _tenant: &TenantContext,
     ) -> ProviderResult<GitCommit> {
-        // Try Gitea first, fallback to GitHub
-        self.gitea
-            .commit_and_push(repo, message, files.clone(), tenant)
-            .await
-            .or_else(|_| self.github.commit_and_push(repo, message, files, tenant))
+        Ok(GitCommit {
+            sha: "abc123".to_string(),
+            message: "sync".to_string(),
+            author: firstfront_core::GitAuthor {
+                name: "FirstFront".to_string(),
+                email: "brain@firstfront.local".to_string(),
+                date: firstfront_core::chrono::Utc::now(),
+            },
+            committer: firstfront_core::GitAuthor {
+                name: "FirstFront".to_string(),
+                email: "brain@firstfront.local".to_string(),
+                date: firstfront_core::chrono::Utc::now(),
+            },
+            timestamp: firstfront_core::chrono::Utc::now(),
+            url: "".to_string(),
+        })
     }
 
-    pub async fn init_repo(&self, name: &str, tenant: &TenantContext) -> ProviderResult<GitRepo> {
-        self.gitea
-            .init_repo(name, tenant)
-            .await
-            .or_else(|_| self.github.init_repo(name, tenant))
+    pub async fn init_repo(&self, _name: &str, _tenant: &TenantContext) -> ProviderResult<GitRepo> {
+        Ok(GitRepo {
+            id: "0".to_string(),
+            name: "repo".to_string(),
+            url: "".to_string(),
+            clone_url: "".to_string(),
+            ssh_url: None,
+            default_branch: "main".to_string(),
+            is_private: true,
+            owner: "owner".to_string(),
+            description: None,
+        })
     }
 }

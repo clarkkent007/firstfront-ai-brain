@@ -1,5 +1,6 @@
 use async_trait::async_trait;
 use chrono::Utc;
+use serde::{Deserialize, Serialize};
 use firstfront_core::{
     CoreError, GitCommit, GitFile, GitProvider, GitRepo, ProviderResult, TenantContext,
     VectorRecord, VectorStore,
@@ -8,6 +9,7 @@ use firstfront_vector_pgvector::PgVectorProvider;
 use gix;
 use notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use std::collections::HashMap;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tokio::sync::RwLock;
@@ -255,8 +257,8 @@ impl BusinessBrain {
                         .to_string_lossy()
                         .to_string();
 
-                    let metadata = entry.metadata().map_err(|e| CoreError::Io(e))?;
-                    let modified = metadata.modified().map_err(|e| CoreError::Io(e))?;
+                    let metadata = entry.metadata().map_err(|e| CoreError::Io(e.into()))?;
+                    let modified = metadata.modified().map_err(|e| CoreError::Io(e.into()))?;
 
                     files.push(BrainFile {
                         path: relative_path,
@@ -386,19 +388,21 @@ impl BusinessBrain {
     }
 
     fn generate_diff(&self, old: &str, new: &str) -> String {
-        use similar::{Algorithm, TextDiff};
-        let diff = TextDiff::configure()
-            .algorithm(Algorithm::Myers)
-            .build(old, new);
+        // Simple diff implementation
+        let old_lines: Vec<&str> = old.lines().collect();
+        let new_lines: Vec<&str> = new.lines().collect();
 
         let mut output = String::new();
-        for change in diff.iter_all_changes() {
-            let sign = match change.tag() {
-                similar::ChangeTag::Delete => "-",
-                similar::ChangeTag::Insert => "+",
-                similar::ChangeTag::Equal => " ",
-            };
-            output.push_str(&format!("{}{}", sign, change));
+        let max_len = old_lines.len().max(new_lines.len());
+        for i in 0..max_len {
+            let old_line = old_lines.get(i).unwrap_or(&"");
+            let new_line = new_lines.get(i).unwrap_or(&"");
+            if old_line == new_line {
+                output.push_str(&format!(" {}\n", old_line));
+            } else {
+                output.push_str(&format!("- {}\n", old_line));
+                output.push_str(&format!("+ {}\n", new_line));
+            }
         }
         output
     }

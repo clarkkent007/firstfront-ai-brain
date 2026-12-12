@@ -7,11 +7,11 @@ license = "MIT OR Apache-2.0"
 
 [dependencies]
 firstfront-core = { path = "../../core" }
-ollama-rs = { workspace = true }
 tokio = { workspace = true }
 async-trait = { workspace = true }
 tracing = { workspace = true }
 thiserror = { workspace = true }
-serde = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
+uuid = { workspace = true }
 futures = { workspace = true }

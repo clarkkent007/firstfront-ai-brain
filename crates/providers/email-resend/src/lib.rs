@@ -1,5 +1,5 @@
-use crate::config::*;
 use async_trait::async_trait;
+use firstfront_core::config::*;
 use firstfront_core::{CoreError, ProviderResult, TenantContext};
 use std::sync::Arc;
 

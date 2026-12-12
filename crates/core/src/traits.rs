@@ -1,4 +1,4 @@
-use crate::error::CoreError;
+pub use crate::error::CoreError;
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -133,25 +133,8 @@ pub trait Database: Send + Sync {
         &self,
         query: &str,
     ) -> ProviderResult<Vec<T>>;
-    async fn begin_transaction(&self) -> ProviderResult<Box<dyn Transaction>>;
     fn provider_name(&self) -> &'static str;
 }
-
-#[async_trait]
-pub trait Transaction: Send + Sync {
-    async fn execute(&mut self, query: &str) -> ProviderResult<u64>;
-    async fn fetch_one<T: for<'r> sqlx::FromRow<'r, sqlx::postgres::PgRow> + Send + Unpin>(
-        &mut self,
-        query: &str,
-    ) -> ProviderResult<Option<T>>;
-    async fn fetch_all<T: for<'r> sqlx::FromRow<'r, sqlx::postgres::PgRow> + Send + Unpin>(
-        &mut self,
-        query: &str,
-    ) -> ProviderResult<Vec<T>>;
-    async fn commit(self: Box<Self>) -> ProviderResult<()>;
-    async fn rollback(self: Box<Self>) -> ProviderResult<()>;
-}
-
 #[async_trait]
 pub trait VectorStore: Send + Sync {
     async fn upsert(
@@ -335,9 +318,8 @@ pub struct Usage {
     pub total_tokens: u32,
 }
 
-#[async_trait]
 pub trait StreamChatResponse: Send + Sync {
-    async fn next(&mut self) -> ProviderResult<Option<ChatResponseChunk>>;
+    fn next(&mut self) -> ProviderResult<Option<ChatResponseChunk>>;
     fn is_done(&self) -> bool;
 }
 
@@ -429,7 +411,7 @@ pub struct TranscriptionSegment {
 
 #[async_trait]
 pub trait StreamTranscription: Send + Sync {
-    async fn next(&mut self) -> ProviderResult<Option<TranscriptionSegment>>;
+    fn next(&mut self) -> ProviderResult<Option<TranscriptionSegment>>;
     fn is_done(&self) -> bool;
 }
 
@@ -560,7 +542,7 @@ pub trait SMSProvider: Send + Sync {
         &self,
         message_id: &str,
         tenant: &TenantContext,
-    ) -> ProviderResult<SMSStatus>;
+    ) -> ProviderResult<SMSStatusResponse>;
     async fn receive(&self, tenant: &TenantContext) -> ProviderResult<Vec<IncomingSMS>>;
     fn provider_name(&self) -> &'static str;
 }
@@ -595,7 +577,7 @@ pub enum SMSStatus {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct SMSStatus {
+pub struct SMSStatusResponse {
     pub message_id: String,
     pub status: SMSStatus,
     pub delivered_at: Option<chrono::DateTime<chrono::Utc>>,
@@ -1349,10 +1331,10 @@ pub mod prelude {
         InvoiceRequest, InvoiceStatus, LLMProvider, MessageRole, MetadataFilter, ModelInfo,
         PaymentMethod, PaymentMethodRequest, PaymentType, ProviderResult, RecurrenceFrequency,
         RecurrenceRule, Reminder, ReminderMethod, RetryPolicy, SMSMessage, SMSProvider, SMSResult,
-        SMSStatus, SearchResult, StepExecution, StorageObject, StorageProvider, StreamChatResponse,
-        StreamTranscription, Subscription, SubscriptionItem, SubscriptionRequest,
-        SubscriptionStatus, SubscriptionUpdate, TenantContext, TokenPair, Tool, ToolCall,
-        ToolChoice, Transaction, TranscriptionResult, TranscriptionSegment, Usage, UserInfo,
+        SMSStatus, SMSStatusResponse, SearchResult, StepExecution, StorageObject, StorageProvider,
+        StreamChatResponse, StreamTranscription, Subscription, SubscriptionItem,
+        SubscriptionRequest, SubscriptionStatus, SubscriptionUpdate, TenantContext, TokenPair,
+        Tool, ToolCall, ToolChoice, TranscriptionResult, TranscriptionSegment, Usage, UserInfo,
         UserUpdates, VectorRecord, VectorStore, VoiceProvider, Webhook, WebhookConfig,
         WebhookEvent, Workflow, WorkflowDefinition, WorkflowExecution, WorkflowStatus,
         WorkflowStep, WorkflowTrigger,

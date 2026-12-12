@@ -64,6 +64,15 @@ pub enum CoreError {
 
     #[error("Internal error: {0}")]
     Internal(String),
+
+    #[error("String error: {0}")]
+    String(String),
 }
 
 pub type Result<T> = std::result::Result<T, CoreError>;
+
+impl From<String> for CoreError {
+    fn from(s: String) -> Self {
+        CoreError::String(s)
+    }
+}

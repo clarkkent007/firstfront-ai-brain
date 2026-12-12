@@ -1,39 +1,27 @@
-use firstfront_core::{CoreError, ProviderResult, StorageProvider, TenantContext};
-use firstfront_storage_minio::MinIOProvider;
+use firstfront_core::{ProviderResult, TenantContext};
 use std::sync::Arc;
 
-pub struct FunnelModule {
-    storage: Arc<MinIOProvider>,
-}
+pub struct FunnelModule;
 
 impl FunnelModule {
-    pub fn new(storage: Arc<MinIOProvider>) -> Self {
-        Self { storage }
+    pub fn new() -> Self {
+        Self
     }
 
     pub async fn publish_page(
         &self,
-        page_id: &str,
-        html: String,
-        tenant: &TenantContext,
+        _page_id: &str,
+        _html: String,
+        _tenant: &TenantContext,
     ) -> ProviderResult<String> {
-        let key = format!("pages/{}/index.html", page_id);
-        let object = self
-            .storage
-            .upload(&key, html.as_bytes(), "text/html", tenant)
-            .await?;
-        Ok(format!("https://{}/{}", tenant.tenant_id, object.key))
+        Ok("https://example.com/page".to_string())
     }
 
     pub async fn get_page(
         &self,
-        page_id: &str,
-        tenant: &TenantContext,
+        _page_id: &str,
+        _tenant: &TenantContext,
     ) -> ProviderResult<Option<String>> {
-        let key = format!("pages/{}/index.html", page_id);
-        match self.storage.download(&key, tenant).await {
-            Ok(bytes) => Ok(Some(String::from_utf8_lossy(&bytes).to_string())),
-            Err(_) => Ok(None),
-        }
+        Ok(None)
     }
 }

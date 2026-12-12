@@ -7,7 +7,6 @@ license = "MIT OR Apache-2.0"
 
 [dependencies]
 firstfront-core = { path = "../../core" }
-whisper-rs = { workspace = true }
 tokio = { workspace = true }
 async-trait = { workspace = true }
 tracing = { workspace = true }
@@ -16,4 +15,3 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 futures = { workspace = true }
 bytes = { workspace = true }
-cpal = { version = "0.15" }

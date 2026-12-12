@@ -1,8 +1,8 @@
-use crate::config::GammuConfig;
 use async_trait::async_trait;
+use firstfront_core::config::GammuConfig;
 use firstfront_core::{
     CoreError, IncomingSMS, ProviderResult, SMSMessage, SMSProvider, SMSResult, SMSStatus,
-    SMSStatus as SMSStatusEnum, TenantContext,
+    SMSStatus as SMSStatusEnum, SMSStatusResponse, TenantContext,
 };
 use std::process::Command;
 use std::sync::Arc;
@@ -54,7 +54,7 @@ impl GammuProvider {
             .find(|l| l.contains("Message ID"))
             .and_then(|l| l.split(':').nth(1))
             .map(|s| s.trim().to_string())
-            .unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
+            .unwrap_or_else(|| firstfront_core::uuid::Uuid::new_v4().to_string());
 
         Ok(message_id)
     }
@@ -96,10 +96,16 @@ impl SMSProvider for GammuProvider {
         &self,
         message_id: &str,
         _tenant: &TenantContext,
-    ) -> ProviderResult<SMSStatusEnum> {
+    ) -> ProviderResult<SMSStatusResponse> {
         // Gammu doesn't provide status checking easily
         // Would need to parse gammu --getallsms for delivery reports
-        Ok(SMSStatusEnum::Sent)
+        Ok(SMSStatusResponse {
+            message_id: message_id.to_string(),
+            status: SMSStatus::Sent,
+            delivered_at: None,
+            error_code: None,
+            error_message: None,
+        })
     }
 
     async fn receive(&self, _tenant: &TenantContext) -> ProviderResult<Vec<IncomingSMS>> {
@@ -126,7 +132,7 @@ impl SMSProvider for GammuProvider {
             let lines: Vec<&str> = block.lines().collect();
             let mut from = "";
             let mut text = "";
-            let mut timestamp = chrono::Utc::now();
+            let mut timestamp = firstfront_core::chrono::Utc::now();
 
             for line in lines {
                 if line.contains("Number:") {
@@ -135,17 +141,18 @@ impl SMSProvider for GammuProvider {
                     text = line.split(':').nth(1).unwrap_or("").trim();
                 } else if line.contains("DateTime:") {
                     let dt_str = line.split(':').skip(1).collect::<Vec<_>>().join(":");
-                    if let Ok(dt) =
-                        chrono::DateTime::parse_from_str(dt_str.trim(), "%Y-%m-%d %H:%M:%S %z")
-                    {
-                        timestamp = dt.with_timezone(&chrono::Utc);
+                    if let Ok(dt) = firstfront_core::chrono::DateTime::parse_from_str(
+                        dt_str.trim(),
+                        "%Y-%m-%d %H:%M:%S %z",
+                    ) {
+                        timestamp = dt.with_timezone(&firstfront_core::chrono::Utc);
                     }
                 }
             }
 
             if !from.is_empty() && !text.is_empty() {
                 messages.push(IncomingSMS {
-                    id: uuid::Uuid::new_v4().to_string(),
+                    id: firstfront_core::uuid::Uuid::new_v4().to_string(),
                     from: from.to_string(),
                     to: self.config.phone_number.clone(),
                     body: text.to_string(),
@@ -163,12 +170,12 @@ impl SMSProvider for GammuProvider {
     }
 }
 
-use uuid::Uuid;
+use firstfront_core::uuid::Uuid;
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::config::GammuConfig;
+    use firstfront_core::config::GammuConfig;
 
     #[tokio::test]
     #[ignore]

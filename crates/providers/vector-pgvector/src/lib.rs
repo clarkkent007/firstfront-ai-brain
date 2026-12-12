@@ -1,5 +1,6 @@
-use crate::config::PgVectorConfig;
 use async_trait::async_trait;
+use firstfront_core::config::PgVectorConfig;
+use firstfront_core::uuid::Uuid;
 use firstfront_core::{
     CoreError, FilterCondition, FilterOperator, MetadataFilter, ProviderResult, SearchResult,
     TenantContext, VectorRecord, VectorStore,
@@ -7,7 +8,6 @@ use firstfront_core::{
 use pgvector::Vector as PgVector;
 use sqlx::{PgPool, Postgres, Row};
 use std::sync::Arc;
-use uuid::Uuid;
 
 pub struct PgVectorProvider {
     pool: PgPool,
@@ -291,7 +291,7 @@ impl VectorStore for PgVectorProvider {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::config::PgVectorConfig;
+    use firstfront_core::config::PgVectorConfig;
 
     #[tokio::test]
     #[ignore]
